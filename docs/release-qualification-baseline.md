@@ -2,6 +2,18 @@
 
 Last reviewed: 2026-11-19
 
+## 0.16.0a11 qualification declaration
+
+The [a11 release plan](release-0.16.0a11-plan.md) declares the complete delta
+since public a10: new synthetic restoration samples/example resources, lazy GUI
+sample binding, added sample entry points and matching guidance/documentation.
+Require focused sample/resource/round-trip/shared-executor checks, a NEW isolated
+native open/calculate/save/reopen journey, exact candidate/final-main CI and fresh
+package/artifact/public-byte/manual checks. These are requirements, not completed
+evidence. Preserve the old bead comparison; synthetic outputs are not biological
+validation. Carry unchanged scientific/GPU/installer behavior only after exact
+source/dependency boundary review. ALL AI is excluded for0.17.
+
 ## 0.16.0a10 qualification declaration
 
 The [release plan](release-0.16.0a10-plan.md) covers the union since public a9.

@@ -31,10 +31,10 @@ understand how results were produced.
 > analysis on representative data before scientific interpretation or
 > publication.
 
-![VIPP workspace with a calculated 3D deconvolution workflow](https://raw.githubusercontent.com/rensutheart/napari-vipp/main/docs/assets/user-guide/vipp-3d-deconvolution-workspace.png)
+![Calculated fluorescence restoration workflow on the left, with three synthetic cells shown in the napari viewer on the right](https://raw.githubusercontent.com/rensutheart/napari-vipp/0e2eb9258b622590feefa27448d0f699b6bff277/docs/assets/user-guide/vipp-3d-deconvolution-workspace.png)
 
-*A calculated 3D deconvolution workflow with the node catalogue, thumbnail
-previews and selected-node inspector visible together.*
+*Each node previews a step in restoring the synthetic cells. Here, selecting
+the RL-TV deconvolution node brings its 3D output into the napari viewer.*
 
 ## Why VIPP
 
@@ -55,13 +55,13 @@ previews and selected-node inspector visible together.*
 ## Install
 
 For this version, use the
-[`v0.16.0a10` release page](https://github.com/rensutheart/napari-vipp/releases/tag/v0.16.0a10).
+[`v0.16.0a11` release page](https://github.com/rensutheart/napari-vipp/releases/tag/v0.16.0a11).
 
 | Platform | Recommended route |
 | --- | --- |
-| Windows 64-bit | Download `VIPP-Setup-0.16.0a10-Windows-x86_64-UNSIGNED.exe` from the release page. The setup application creates and manages a dedicated VIPP environment. A supported 64-bit Python is a separate prerequisite. |
-| macOS Apple Silicon | Download `VIPP-0.16.0a10-macOS-arm64-UNSIGNED.pkg`. The package is self-contained and CPU-only. |
-| macOS Intel | Download `VIPP-0.16.0a10-macOS-x86_64-UNSIGNED.pkg`. The package is self-contained and CPU-only. |
+| Windows 64-bit | Download `VIPP-Setup-0.16.0a11-Windows-x86_64-UNSIGNED.exe` from the release page. The setup application creates and manages a dedicated VIPP environment. A supported 64-bit Python is a separate prerequisite. |
+| macOS Apple Silicon | Download `VIPP-0.16.0a11-macOS-arm64-UNSIGNED.pkg`. The package is self-contained and CPU-only. |
+| macOS Intel | Download `VIPP-0.16.0a11-macOS-x86_64-UNSIGNED.pkg`. The package is self-contained and CPU-only. |
 | Linux or an existing Python environment | Use the manual installation below. CPU execution is supported. |
 
 The desktop installers are unsigned alpha builds. Download them only from the
@@ -72,7 +72,7 @@ For a manual installation, use a dedicated CPython 3.12 or 3.13 environment.
 On Windows or Linux:
 
 ```bash
-python -m pip install "napari[pyqt6]>=0.6" "napari-vipp==0.16.0a10"
+python -m pip install "napari[pyqt6]>=0.6" "napari-vipp==0.16.0a11"
 vipp
 ```
 
@@ -97,6 +97,13 @@ No external data is needed for the first run:
    a computationally intensive node requires an explicit run.
 5. Pin an output into napari for full-resolution inspection, then save the
    workflow as JSON.
+
+To try the workflow pictured above in the development build, open
+[**Restore synthetic fluorescence cells (3D RL-TV)**](examples/synthetic-3d-deconvolution-rl-tv.json)
+from the same menu.
+The blurred volume and its matching point-spread function are included.
+Choose **Calculate**, then select the input and restoration nodes in turn to
+compare the fine rings and filaments. A GPU is optional.
 
 Next, open **Deterministic Batch & Provenance** for a self-contained example of
 collection processing and reproducibility artifacts. See the

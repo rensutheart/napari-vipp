@@ -1,44 +1,31 @@
-# VIPP 0.16.0a10
+# VIPP 0.16.0a11
 
-VIPP 0.16.0a10 is an alpha patch for reopening recent workflows, recovering from a changed image reader, and editing Crop bounds on Windows. It combines the ready non-AI branch changes since a9. All AI workflow-authoring work remains excluded for 0.17.
+VIPP 0.16.0a11 is a small non-AI alpha update with a more informative bundled fluorescence-restoration example. It builds on 0.16.0a10; all AI workflow-authoring and custom-node work remains excluded for 0.17.
 
-## Reopen recent workflows by full path
+## Restore synthetic fluorescence cells
 
-- Hover over **Open Recent** in the three-dot Workflow actions menu to see your latest successfully opened or saved workflows.
-- Full paths distinguish workflows with the same filename in different folders.
-- The list holds up to ten workflows, newest first, and stays available between launches.
-- Paths on disconnected drives or offline network shares remain listed; opening the menu does not probe those locations.
-- Selecting an item follows normal workflow-opening safeguards and opens it in a new tab rather than replacing existing work.
-- Failed or cancelled opens and bundled examples do not enter recent history.
-- **Clear recent workflows** forgets only the list. It does not delete your workflow files or reset last-used folders.
+- In **Open example…**, search for **fluorescence cells** to open **Restore synthetic fluorescence cells (3D RL-TV)**.
+- Explore a simulated 16 × 512 × 512 cell volume with curved filaments, dark centres and small rings, without downloading microscopy data.
+- The image and its known synthetic PSF use matching calibrated Z/Y/X sampling of 0.30 × 0.10 × 0.10 µm.
+- Follow the graph through PSF preparation and ten-iteration 3D Richardson–Lucy TV deconvolution.
+- Inspect the later background-subtracted and Gaussian-smoothed outputs separately: those two cleanup steps run per XY plane, not as volumetric restoration.
+- The guidance explains what to inspect and how to compare the same slice or projection with matching contrast limits.
+- On a supported GPU installation, **Compute → Custom → Find fastest** can compare execution routes on your machine; it does not choose scientifically better parameters.
 
-## A clear action when an image reader changes
+## Keep the compact comparison and reuse the samples
 
-- A workflow saved with a different reader implementation or version now shows a short warning explaining the problem.
-- **Details** keeps the saved and current reader versions available without filling the status bar with technical text.
-- **Refresh file sources** explicitly reloads the current workflow's file sources with the current reader; the saved binding is not silently accepted or changed.
-- An old warning cannot refresh a different workflow tab. A failed batch preview that restored another representative does not offer to rebind that other sample.
-- After refreshing, check channels, axes, calibration and results: a different reader can interpret the same file differently. Collection verification remains a separate check.
+- The original bead-volume example remains available as **Compare 3D RL and RL-TV on beads**, with launcher ID `deconvolution-3d-compare`.
+- Its ordinary RL and RL-TV branches retain their shared input, PSF and 25 iterations; the familiar `deconvolution-3d` ID now opens the fluorescence-cell example.
+- Choose **VIPP synthetic fluorescence cells** or **VIPP synthetic fluorescence PSF** independently in Image Source, or open their pair through **File → Open Sample → VIPP synthetic fluorescence restoration**.
+- The larger new samples are generated only when requested and retained through the normal immutable source-cache binding.
+- The example chooser, bundled resources, sample catalogue, README workspace image and matching manual describe the new workflow and the retained comparison.
 
-## Live Crop bounds without another OpenGL overlay
+## Scientific and release boundaries
 
-- Windows Intel and unrecognised graphics use a guarded Crop display that avoids adding a second image volume or a Shapes overlay to the OpenGL scene.
-- The guarded route shows an orange rectangle over a 2D slice or projection, and a wireframe over the 3D input volume, with a compact inspector bounds schematic.
-- The uncut input stays visible around the proposed bounds so you can see what will be removed.
-- In 2D, a red outline means the displayed slice or projection misses the retained region.
-- Older supported napari versions now use the current slice request for Crop outline colouring, rather than a stale completed view during slice, thickness or axis changes.
-- Rotation, zoom, view changes and selection updates keep the outline registered to the image; leaving Crop hides it.
-- A held slider drag changes only the proposed bounds. Releasing applies the scientific crop; it does not copy the preview into the result.
-- Grabbing a slider at a nonzero margin no longer commits an extra first pixel or splits the edit into two history steps.
-- Refreshing an already ordered viewer no longer needlessly moves managed layers through the layer list.
-- Unsupported or unavailable canvas projections hide the outline rather than leaving stale geometry. The bounds schematic remains a separate, clearly labelled editing aid.
+These are deterministic synthetic demonstrations, not acquired microscopy, an experimentally measured PSF, or evidence of biological accuracy. Sharper or cleaner output alone does not establish a scientifically valid restoration. Real bead-PSF and representative microscopy validation remain separate work.
 
-## Compatibility, scope and downloads
+Scientific kernels, CUDA providers, workflow/batch schemas, runtime dependency pins and installer engines are unchanged. This release changes sample generation, example resources, sample entry points and their user-interface guidance; it does not introduce a new restoration algorithm or wider GPU qualification.
 
-The existing napari compatibility checks now include the new Crop helpers and guarded presentation regressions. Scientific kernels, full-resolution results, CUDA providers, workflow/batch/manifest schemas, runtime dependency pins and installer engines are unchanged. Crop presentation is not scientific resampling, and this patch does not claim biological validation or every graphics-driver combination.
+Windows x86_64 and separate macOS arm64/x86_64 installers are **unsigned alpha builds**; macOS packages are also unnotarized and CPU-only. Use the matching checksum files, the [0.16.0a11 manual](https://rensutheart.github.io/vipp-mkdocs/0.16.0a11/), and the [release plan and qualification boundaries](https://github.com/rensutheart/napari-vipp/blob/v0.16.0a11/docs/release-0.16.0a11-plan.md).
 
-An internal Apple GPU feasibility proposal is included as planning only. It adds no Apple GPU implementation, dependency or newly supported runtime route. macOS installers remain CPU-only.
-
-Windows x86_64 and separate macOS arm64/x86_64 installers are explicitly **unsigned alpha builds**; macOS packages are also unnotarized. Use the matching checksum files, the [0.16.0a10 manual](https://rensutheart.github.io/vipp-mkdocs/0.16.0a10/), and the [release plan and qualification boundaries](https://github.com/rensutheart/napari-vipp/blob/v0.16.0a10/docs/release-0.16.0a10-plan.md).
-
-[Full source comparison: 0.16.0a9 → 0.16.0a10](https://github.com/rensutheart/napari-vipp/compare/v0.16.0a9...v0.16.0a10)
+[Full source comparison: 0.16.0a10 → 0.16.0a11](https://github.com/rensutheart/napari-vipp/compare/v0.16.0a10...v0.16.0a11)

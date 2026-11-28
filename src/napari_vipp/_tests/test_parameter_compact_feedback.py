@@ -8,6 +8,7 @@ from qtpy.QtWidgets import QFormLayout, QStyle, QStyleOptionSpinBox, QWidget
 
 from napari_vipp.core.pipeline import ParameterSpec
 from napari_vipp.ui.controls import ParameterBounds, ParameterControl
+from napari_vipp.ui.design import SPACE_SM
 
 
 @pytest.fixture
@@ -51,14 +52,23 @@ def _form(qtbot):
 
 
 @pytest.mark.parametrize("points", [9, 16])
+@pytest.mark.parametrize(
+    "button_width", [None, 20, 32], ids=["native", "20px", "32px"]
+)
 def test_short_numeric_entries_share_fixed_compact_width_through_form_wrap(
-    qtbot, styled_app, points
+    qtbot, styled_app, points, button_width
 ):
     app, family = styled_app
     app.setFont(QFont(family, points))
-    app.setStyleSheet(
-        get_stylesheet("dark", extra_variables={"font_size": f"{points}pt"})
+    stylesheet = get_stylesheet(
+        "dark", extra_variables={"font_size": f"{points}pt"}
     )
+    if button_width is not None:
+        stylesheet += (
+            "QAbstractSpinBox::up-button, QAbstractSpinBox::down-button "
+            f"{{ width: {button_width}px; }}"
+        )
+    app.setStyleSheet(stylesheet)
     host, controls = _form(qtbot)
     host.show()
     qtbot.waitUntil(lambda: controls[0].value_box.isVisible())
@@ -78,7 +88,6 @@ def test_short_numeric_entries_share_fixed_compact_width_through_form_wrap(
         boxes = [control.value_box for control in controls]
         assert all(box.minimumWidth() == box.maximumWidth() for box in boxes)
         assert len({box.width() for box in boxes}) == 1
-        assert max(box.width() for box in boxes) <= (110 if points == 9 else 155)
         widths.append(boxes[0].width())
         for box in boxes:
             option = QStyleOptionSpinBox()
@@ -87,6 +96,19 @@ def test_short_numeric_entries_share_fixed_compact_width_through_form_wrap(
                 QStyle.CC_SpinBox, option, QStyle.SC_SpinBoxEditField, box
             )
             assert editor.width() >= box.fontMetrics().horizontalAdvance(box.text()) + 4
+            # Compactness is a text budget plus this platform's real frame,
+            # padding and buttons, not an absolute whole-control pixel cap.
+            # Keep the shared short-value allowance independent of the range.
+            chrome = max(0, box.width() - editor.width())
+            compact_text = box.fontMetrics().horizontalAdvance("-0.000")
+            assert box.width() <= max(70, compact_text + chrome + SPACE_SM), {
+                "font": box.font().toString(),
+                "field_width": box.width(),
+                "editor_width": editor.width(),
+                "chrome": chrome,
+                "compact_text": compact_text,
+                "actual_text": box.text(),
+            }
     assert len(set(widths)) == 1
     assert [
         (

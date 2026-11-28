@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 0.16.0a11 - 2026-11-28
+
+- The bundled 3D RL-TV example now restores a simulated fluorescence stack
+  with curved filaments and small rings. It runs on CPU without external
+  files; the original bead workflow remains available for comparing RL and RL-TV.
+- Add a matched synthetic fluorescence PSF and calibrated cell-volume sample,
+  available independently from Image Source or together from Open Sample.
+- Generate these larger restoration samples only when selected, preserving
+  their immutable source-cache binding without adding them to ordinary listing.
+- Add step-by-step example guidance and an updated restoration workspace image.
+- Keep AI authoring and custom-node work excluded; that work is reserved for0.17.
+
 ## 0.16.0a10 - 2026-11-19
 
 - Add **Open Recent** to the three-dot Workflow actions menu. Hover to see

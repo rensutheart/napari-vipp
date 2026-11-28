@@ -4,6 +4,58 @@ from __future__ import annotations
 
 import numpy as np
 
+RESTORATION_SAMPLE_NAMES = (
+    "VIPP synthetic fluorescence cells",
+    "VIPP synthetic fluorescence PSF",
+)
+
+
+def make_restoration_sample(name: str):
+    """Resolve one input; listing samples must not render the phantom."""
+    from . import _restoration_phantom as phantom
+
+    if name == RESTORATION_SAMPLE_NAMES[0]:
+        data = phantom.fluorescence_observation()
+        description = (
+            "Three synthetic cell-like shapes with filaments and small rings, "
+            "blurred using the companion PSF, with uneven background and "
+            "simulated shot and read noise. Not an acquired image."
+        )
+    elif name == RESTORATION_SAMPLE_NAMES[1]:
+        data = phantom.fluorescence_psf()
+        description = (
+            "Known centred, normalized anisotropic Gaussian PSF used to blur "
+            "the synthetic fluorescence cells. Not a measured PSF."
+        )
+    else:
+        raise KeyError(name)
+
+    ome = _ome_image_metadata("ZYX", data.shape)
+    ome["ome"]["multiscales"][0]["datasets"][0]["coordinateTransformations"][0][
+        "scale"
+    ] = list(phantom.SPACING)
+    return (
+        data,
+        {
+            "name": name,
+            "scale": phantom.SPACING,
+            "units": ("µm", "µm", "µm"),
+            "visible": name == RESTORATION_SAMPLE_NAMES[0],
+            "metadata": {
+                **ome,
+                "napari_vipp_sample": True,
+                "napari_vipp_preferred_input": False,
+                "description": description,
+            },
+        },
+        "image",
+    )
+
+
+def make_restoration_sample_data():
+    """Independent napari sample command for the larger fluorescence demo."""
+    return [make_restoration_sample(name) for name in RESTORATION_SAMPLE_NAMES]
+
 
 def make_sample_data():
     """Return synthetic fluorescence samples covering Z, C, and T axes."""

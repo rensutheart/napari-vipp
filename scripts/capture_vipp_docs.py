@@ -17,6 +17,7 @@ from contextlib import ExitStack
 from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from time import monotonic
 from typing import Literal
 from unittest.mock import patch
 
@@ -91,7 +92,9 @@ class CaptureSpec:
     example_id: str
     selected_node: str
     zoom: int
-    capture_mode: Literal["context", "workflow", "viewer", "graph"] = "workflow"
+    capture_mode: Literal["context", "workflow", "viewer", "graph", "side-by-side"] = (
+        "workflow"
+    )
     show_entire_graph: bool = False
     show_library: bool = True
     calculate_manual: bool = False
@@ -206,17 +209,17 @@ CAPTURES = (
         "vipp-3d-deconvolution-workspace.png",
         "deconvolution-3d",
         "richardson_lucy_tv_deconvolution_1",
-        72,
-        capture_mode="workflow",
+        100,
+        capture_mode="side-by-side",
         show_entire_graph=True,
         calculate_manual=True,
         asset_group="app-user-guide",
-        capture_width=1800,
-        capture_height=1000,
+        capture_width=1660,
+        capture_height=800,
     ),
     CaptureSpec(
         "vipp-3d-deconvolution-graph.png",
-        "deconvolution-3d",
+        "deconvolution-3d-compare",
         "richardson_lucy_tv_deconvolution_1",
         80,
         capture_mode="graph",
@@ -294,20 +297,53 @@ def _frame_capture_graph(widget: VippWidget, spec: CaptureSpec) -> None:
             widget.graph_view.centerOn(proxy)
 
 
+def _wait_for_capture_run(widget: VippWidget, *, timeout: float = 180) -> None:
+    """Let queued gallery/source previews finish before capturing or recalculating."""
+
+    deadline = monotonic() + timeout
+    while True:
+        _settle(100)
+        if not (
+            widget._active_pipeline_run_id is not None
+            or widget._pipeline_run_pending
+            or widget._active_source_load_id is not None
+            or widget._source_load_pending
+            or widget._debounce_timer.isActive()
+        ):
+            return
+        if monotonic() >= deadline:
+            raise RuntimeError(
+                f"Timed out waiting for VIPP: {widget.status_label.text()}"
+            )
+
+
 def _capture(spec: CaptureSpec, output_dir: Path) -> Path:
     from napari_vipp.ui.plugin_dock import VIPP_DOCK_NAME
 
-    viewer = napari.Viewer(title="VIPP documentation capture")
+    side_by_side = spec.capture_mode == "side-by-side"
+    viewer = napari.Viewer(title="VIPP documentation capture", show=not side_by_side)
     viewer.theme = "dark"
-    viewer.window.resize(1800, 1180)
+    if side_by_side:
+        # Real OpenGL viewer and Qt graph, without disturbing a live demo.
+        window = viewer_qt_window(viewer)
+        window.setAttribute(Qt.WA_DontShowOnScreen)
+        window.resize(spec.capture_width, spec.capture_height)
+        viewer.window._qt_viewer.dockLayerControls.hide()
+        viewer.window._qt_viewer.dockLayerList.hide()
+        window.show()
+    else:
+        viewer.window.resize(1800, 1180)
     widget = VippWidget(viewer)
     dock = viewer.window.add_dock_widget(
         widget,
-        area="bottom",
+        area="left" if side_by_side else "bottom",
         name=VIPP_DOCK_NAME,
     )
     qt_window = viewer_qt_window(viewer, anchor=dock)
-    qt_window.resizeDocks([dock], [710], Qt.Vertical)
+    if side_by_side:
+        qt_window.resizeDocks([dock], [int(spec.capture_width * 0.67)], Qt.Horizontal)
+    else:
+        qt_window.resizeDocks([dock], [710], Qt.Vertical)
     widget.load_example_workflow(spec.example_id)
     if spec.capture_mode == "context":
         # Napari's selected Labels layer controls have a tall minimum height.
@@ -315,7 +351,7 @@ def _capture(spec: CaptureSpec, output_dir: Path) -> Path:
         # inspector have enough vertical space to explain the new interface.
         viewer.window._qt_viewer.dockLayerControls.hide()
     widget._set_left_panel_visible(spec.show_library)
-    widget._set_right_panel_visible(True)
+    widget._set_right_panel_visible(not side_by_side)
     widget.splitter.setSizes([250 if spec.show_library else 0, 1080, 390])
     widget.graph_view.set_zoom_percent(spec.zoom)
     widget.graph_view.select_node(spec.selected_node)
@@ -338,10 +374,14 @@ def _capture(spec: CaptureSpec, output_dir: Path) -> Path:
         widget._debounce_timer.stop()
         widget.run_pipeline(force_sync=True)
     if spec.calculate_manual:
+        if side_by_side:
+            _wait_for_capture_run(widget)
         widget.run_pipeline(
             force_sync=True,
             manual_node_ids=set(widget.pipeline.manual_node_ids()),
         )
+        if side_by_side:
+            _wait_for_capture_run(widget)
     if spec.pinned_node:
         widget.pin_node(spec.pinned_node)
         widget.graph_view.select_node(spec.selected_node)
@@ -400,6 +440,27 @@ def _capture(spec: CaptureSpec, output_dir: Path) -> Path:
         _settle()
         widget.graph_view.viewport().grab().save(str(target))
     else:
+        if side_by_side:
+            # A compact library leaves the wire paths readable. Show the
+            # actual calculated restoration, not the clean generating phantom.
+            if widget._node_display_payload(spec.selected_node)[0] is None:
+                raise RuntimeError(
+                    f"No calculated image for {spec.selected_node}: "
+                    f"{widget.status_label.text()} "
+                    f"(node states: {widget.pipeline.node_execution_states})"
+                )
+            widget._on_node_library_compact_requested(True)
+            widget.graph_view.select_node(spec.selected_node)
+            viewer.dims.ndisplay = 3
+            qt_window.resizeDocks(
+                [dock], [int(spec.capture_width * 0.67)], Qt.Horizontal
+            )
+            _frame_capture_graph(widget, spec)
+            viewer.reset_view()
+            # Look down the short Z axis of the anisotropic stack. A nearly
+            # edge-on volume loses the rings and filaments in this projection.
+            viewer_camera(viewer).set_view_direction((1, 0, 0), (0, -1, 0))
+            _settle()
         if spec.capture_mode == "context":
             qt_window.resizeDocks([dock], [710], Qt.Vertical)
             viewer.reset_view()

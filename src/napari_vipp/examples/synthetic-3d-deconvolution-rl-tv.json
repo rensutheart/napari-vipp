@@ -1,11 +1,15 @@
 {
   "type": "napari-vipp-workflow",
-  "version": 3,
+  "version": 6,
   "metadata": {
     "vipp": {
       "inspector": {
-        "selected_node_id": "richardson_lucy_tv_deconvolution_1",
+        "selected_node_id": "input",
         "right_panel_visible": true
+      },
+      "node_names": {
+        "input": "Blurred cell phantom",
+        "input_2": "Matched 3D PSF"
       }
     }
   },
@@ -17,7 +21,7 @@
         "source_mode": "sample",
         "layer_name": "",
         "file_path": "",
-        "sample_name": "VIPP synthetic 3D deconvolution volume",
+        "sample_name": "VIPP synthetic fluorescence cells",
         "series_index": 0,
         "channel_colors": "",
         "binding_mode": "single item"
@@ -30,7 +34,7 @@
         "source_mode": "sample",
         "layer_name": "",
         "file_path": "",
-        "sample_name": "VIPP synthetic 3D measured PSF",
+        "sample_name": "VIPP synthetic fluorescence PSF",
         "series_index": 0,
         "channel_colors": "",
         "binding_mode": "single item"
@@ -42,47 +46,46 @@
       "params": {
         "center_mode": "Peak",
         "clip_negatives": true,
-        "normalize_sum": true,
-        "minimum_valid_sum": 1e-12,
+        "crop_empty_border": false,
         "force_odd_shape": true,
-        "crop_empty_border": false
-      }
-    },
-    {
-      "id": "convert_dtype_1",
-      "operation_id": "convert_dtype",
-      "params": {
-        "output_dtype": "float32",
-        "scaling": "preserve"
-      }
-    },
-    {
-      "id": "richardson_lucy_deconvolution_1",
-      "operation_id": "richardson_lucy_deconvolution",
-      "params": {
-        "spatial_mode": "3D ZYX",
-        "iterations": 25,
-        "normalize_psf": true,
-        "clip_negative_input": true,
-        "clip_output_negative": true,
-        "preserve_input_scale": true,
-        "filter_epsilon": 1e-12
+        "minimum_valid_sum": 1e-12,
+        "normalize_sum": true
       }
     },
     {
       "id": "richardson_lucy_tv_deconvolution_1",
       "operation_id": "richardson_lucy_tv_deconvolution",
       "params": {
-        "spatial_mode": "3D ZYX",
-        "iterations": 25,
-        "tv_regularization": 0.002,
-        "tv_epsilon": 1e-06,
-        "normalize_psf": true,
         "clip_negative_input": true,
         "clip_output_negative": true,
-        "preserve_input_scale": true,
+        "denominator_floor": 0.05,
         "filter_epsilon": 1e-12,
-        "denominator_floor": 0.05
+        "iterations": 10,
+        "normalize_psf": true,
+        "preserve_input_scale": true,
+        "spatial_mode": "3D ZYX",
+        "tv_epsilon": 0.000001,
+        "tv_regularization": 0.002
+      }
+    },
+    {
+      "id": "subtract_background_1",
+      "operation_id": "subtract_background",
+      "params": {
+        "channel_axis": -1,
+        "clip_negative": true,
+        "disable_smoothing": false,
+        "light_background": false,
+        "radius": 16,
+        "spatial_mode": "2D YX"
+      }
+    },
+    {
+      "id": "gaussian",
+      "operation_id": "gaussian_blur",
+      "params": {
+        "channel_axis": -1,
+        "sigma": 1.2
       }
     }
   ],
@@ -94,78 +97,47 @@
       "source_port": 0
     },
     {
+      "source": "prepare_validate_psf_1",
+      "target": "richardson_lucy_tv_deconvolution_1",
+      "target_port": 1,
+      "source_port": 0
+    },
+    {
       "source": "input",
-      "target": "convert_dtype_1",
-      "target_port": 0,
-      "source_port": 0
-    },
-    {
-      "source": "convert_dtype_1",
-      "target": "richardson_lucy_deconvolution_1",
-      "target_port": 0,
-      "source_port": 0
-    },
-    {
-      "source": "prepare_validate_psf_1",
-      "target": "richardson_lucy_deconvolution_1",
-      "target_port": 1,
-      "source_port": 0,
-      "tunnel": "Prepared 3D PSF"
-    },
-    {
-      "source": "convert_dtype_1",
       "target": "richardson_lucy_tv_deconvolution_1",
       "target_port": 0,
       "source_port": 0
     },
     {
-      "source": "prepare_validate_psf_1",
-      "target": "richardson_lucy_tv_deconvolution_1",
-      "target_port": 1,
-      "source_port": 0,
-      "tunnel": "Prepared 3D PSF"
-    }
-  ],
-  "tunnels": [
+      "source": "richardson_lucy_tv_deconvolution_1",
+      "target": "subtract_background_1",
+      "target_port": 0,
+      "source_port": 0
+    },
     {
-      "name": "Prepared 3D PSF",
-      "source": "prepare_validate_psf_1",
+      "source": "subtract_background_1",
+      "target": "gaussian",
+      "target_port": 0,
       "source_port": 0
     }
   ],
+  "tunnels": [],
   "positions": {
-    "input": [0.0, 240.0],
-    "input_2": [0.0, 560.0],
-    "prepare_validate_psf_1": [400.0, 560.0],
-    "convert_dtype_1": [400.0, 160.0],
-    "richardson_lucy_deconvolution_1": [1040.0, 160.0],
-    "richardson_lucy_tv_deconvolution_1": [1040.0, 540.0]
+    "input": [0, 0],
+    "input_2": [0, 360],
+    "prepare_validate_psf_1": [345, 360],
+    "richardson_lucy_tv_deconvolution_1": [720, 135],
+    "subtract_background_1": [1150, 135],
+    "gaussian": [1510, 135]
   },
-  "notes": [
-    {
-      "id": "note_1",
-      "text": "This workflow uses true 3D ZYX restoration. The PSF is also ZYX, so its dimensionality matches the selected spatial mode.",
-      "position": [360.0, 810.0],
-      "width": 320.0,
-      "attached_node": "prepare_validate_psf_1"
-    },
-    {
-      "id": "note_2",
-      "text": "Both branches use 25 iterations, and RL-TV uses the conservative production-like regularization 0.002. Low-iteration outputs may be under-converged, while more iterations can amplify noise and PSF mismatch. Validate PSF sampling and centering before tuning regularization.",
-      "position": [1540.0, 610.0],
-      "width": 340.0,
-      "attached_node": "richardson_lucy_tv_deconvolution_1"
-    },
-    {
-      "id": "note_3",
-      "text": "One shared Preserve conversion makes the uint16 sample float32 before both restoration branches. It does not rescale intensities or change either branch's 25 iterations or 1e-12 filter epsilon. GPU eligibility and CPU/GPU agreement do not establish that the restored image is scientifically valid.",
-      "position": [0.0, 80.0],
-      "width": 390.0,
-      "attached_node": "convert_dtype_1"
+  "notes": [],
+  "execution": {
+    "compute": {
+      "mode": "cpu",
+      "fallback_policy": "visible",
+      "node_preferences": {},
+      "precision_policy": "scientific-default-v1",
+      "workload_policy": "vipp-best-available-v1"
     }
-  ],
-  "view": {
-    "zoom": 1.0,
-    "pan": [0.0, 0.0]
   }
 }

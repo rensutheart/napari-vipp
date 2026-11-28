@@ -5,6 +5,75 @@ from skimage.filters import threshold_minimum
 from napari_vipp._sample_data import make_sample_data
 
 
+def test_fluorescence_restoration_inputs_are_deterministic_and_calibrated():
+    import numpy as np
+
+    from napari_vipp._sample_data import (
+        RESTORATION_SAMPLE_NAMES,
+        make_restoration_sample,
+        make_restoration_sample_data,
+    )
+    from napari_vipp.core.metadata import image_state_from_array
+
+    samples = make_restoration_sample_data()
+    image, psf = [data for data, _, _ in samples]
+    assert image.shape == (16, 512, 512) and psf.shape == (9, 17, 17)
+    for name, (data, kwargs, kind) in zip(
+        RESTORATION_SAMPLE_NAMES, samples, strict=True
+    ):
+        assert kind == "image" and kwargs["name"] == name
+        assert data.dtype == np.float32 and np.isfinite(data).all() and data.min() >= 0
+        np.testing.assert_array_equal(data, make_restoration_sample(name)[0])
+        state = image_state_from_array(data, layer_metadata=kwargs["metadata"])
+        assert state.axis_order == "ZYX" and state.spatial_axes_explicit
+        assert (
+            tuple(a.scale for a in state.axes) == kwargs["scale"] == (0.30, 0.10, 0.10)
+        )
+        assert all(a.unit == "micrometer" for a in state.axes)
+    np.testing.assert_allclose(np.sum(psf, dtype=np.float64), 1.0, atol=1e-7)
+    np.testing.assert_array_equal(psf, psf[::-1, ::-1, ::-1])
+    assert np.unravel_index(psf.argmax(), psf.shape) == (4, 8, 8)
+
+    # Each of the three cell areas is distinctly brighter than empty background.
+    mip = image.max(axis=0)
+    bg = np.percentile(mip[:48, :48], 95)
+    for region in (mip[95:190, 95:215], mip[170:270, 310:400], mip[315:428, 130:250]):
+        assert np.median(region) > 2 * bg
+
+
+def test_source_menu_lists_restoration_without_building_unrequested_arrays(
+    qtbot, monkeypatch
+):
+    from napari_vipp import _widget
+    from napari_vipp._sample_data import (
+        RESTORATION_SAMPLE_NAMES,
+        make_restoration_sample,
+    )
+    from napari_vipp._tests.test_widget import _Viewer
+
+    observed, psf = RESTORATION_SAMPLE_NAMES
+    calls = []
+
+    def load(name):
+        assert name == psf
+        calls.append(name)
+        return make_restoration_sample(name)
+
+    monkeypatch.setattr(_widget, "make_restoration_sample", load)
+    editor = _widget.VippWidget(_Viewer(), defer_initial_run=True)
+    qtbot.addWidget(editor)
+    names = editor._sample_names()
+    assert tuple(names[-2:]) == RESTORATION_SAMPLE_NAMES
+    assert "VIPP synthetic volume" in editor._sample_payloads("VIPP synthetic volume")
+    assert not calls
+    kernel = editor._sample_payloads(psf)[psf]
+    assert editor._sample_payloads(psf)[psf] is kernel
+    assert not kernel.data.flags.writeable
+    assert observed not in editor._sample_payloads()
+    assert editor._sample_names() == names
+    assert calls == [psf]
+
+
 def test_sample_data_includes_grayscale_multichannel_and_timelapse():
     samples = make_sample_data()
 

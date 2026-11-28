@@ -2117,7 +2117,12 @@ Collection batch UI:
 - `VIPP synthetic 3D deconvolution volume`: blurred/noisy anisotropic `ZYX`
   volume for volumetric PSF-aware restoration review;
 - `VIPP synthetic 3D measured PSF`: compact `ZYX` measured-PSF-style kernel for
-  3D `Prepare / Validate PSF`.
+  3D `Prepare / Validate PSF`;
+- `VIPP synthetic fluorescence cells` and `VIPP synthetic fluorescence PSF`:
+  deterministic blurred, noisy `ZYX` cells and the Gaussian kernel used to
+  simulate the blur, both with 0.30 × 0.10 × 0.10 µm voxel spacing. These
+  are separate sample identities; workflows saved with the earlier 3D inputs
+  continue to resolve those original samples.
 
 The samples include OME-NGFF-like `multiscales` metadata and VIPP hint keys.
 The time-lapse multichannel sample is preferred as the default when present.

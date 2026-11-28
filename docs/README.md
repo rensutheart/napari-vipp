@@ -8,6 +8,9 @@ only in vipp-mkdocs. This directory is for contributors and coding agents.
 
 ## Start here
 
+- [0.16.0a11 release plan](release-0.16.0a11-plan.md): synthetic restoration
+  example scope, changed-domain gates and bounded carry-forward.
+
 - [0.16.0a10 release plan](release-0.16.0a10-plan.md): non-AI patch scope,
   changed-domain checks and publication boundaries.
 - [Documentation ownership and migration map](documentation.md): where to edit,

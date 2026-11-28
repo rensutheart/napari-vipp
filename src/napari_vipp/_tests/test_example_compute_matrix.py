@@ -11,7 +11,7 @@ from unittest.mock import patch
 import numpy as np
 import pytest
 
-from napari_vipp._sample_data import make_sample_data
+from napari_vipp._sample_data import make_restoration_sample_data, make_sample_data
 from napari_vipp.core.batch import BatchStatus, load_batch_config, run_batch
 from napari_vipp.core.batch_demo import (
     create_synthetic_batch_demo,
@@ -124,7 +124,10 @@ _VALIDATED_TEST_HOST = ComputeEnvironment(
 def sample_catalog():
     return {
         layer_kwargs["name"]: (data, layer_kwargs)
-        for data, layer_kwargs, _layer_type in make_sample_data()
+        for data, layer_kwargs, _layer_type in [
+            *make_sample_data(),
+            *make_restoration_sample_data(),
+        ]
     }
 
 
@@ -522,6 +525,24 @@ def test_fresh_example_cpu_and_prefer_gpu_outputs_match(spec, sample_catalog):
     if spec.id == "mesh-objects":
         for pipeline in (cpu_pipeline, prefer_gpu_pipeline):
             _assert_mesh_example_result(pipeline)
+    if spec.id == "deconvolution-3d":
+        image = cpu_pipeline.outputs["input"]
+        prepared = cpu_pipeline.outputs["prepare_validate_psf_1"]
+        assert np.isclose(prepared.sum(), 1.0)
+        assert prepared[tuple(n // 2 for n in prepared.shape)] == prepared.max()
+        restored = cpu_pipeline.outputs["richardson_lucy_tv_deconvolution_1"]
+        corrected = cpu_pipeline.outputs["subtract_background_1"]
+        smoothed = cpu_pipeline.outputs["gaussian"]
+        for volume in (restored, corrected, smoothed):
+            assert volume.shape == image.shape == (16, 512, 512)
+            assert volume.dtype == np.float32
+            assert np.isfinite(volume).all() and volume.min() >= 0
+        assert restored.max() > image.max()
+        assert corrected.mean() < restored.mean()
+        assert 0 < smoothed.max() < corrected.max()
+        final = cpu_pipeline.output_states["gaussian"]
+        assert final.axis_order == "ZYX"
+        assert [axis.scale for axis in final.axes] == [0.3, 0.1, 0.1]
     if spec.id in {"template-detection-2d", "template-detection-3d"}:
         data, layer_kwargs = sample_catalog[spec.samples[0]]
         truth = layer_kwargs["metadata"]["detection_ground_truth"]
@@ -679,6 +700,7 @@ def test_compute_matrix_covers_every_bundled_example():
         "object-colocalization",
         "deconvolution-2d",
         "deconvolution-3d",
+        "deconvolution-3d-compare",
     }
     example_directory = _example_workflow_path(EXAMPLE_WORKFLOWS[0]).parent
     assert set(filenames) == {path.name for path in example_directory.glob("*.json")}
