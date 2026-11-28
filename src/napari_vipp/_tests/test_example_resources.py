@@ -48,7 +48,7 @@ def test_packaged_and_repository_example_workflows_are_byte_identical():
 def test_deconvolution_examples_use_conservative_production_like_settings():
     filenames = (
         "synthetic-deconvolution-rl-tv.json",
-        "synthetic-3d-deconvolution-rl-tv.json",
+        "synthetic-3d-rl-tv-comparison.json",
     )
     for filename in filenames:
         document = json.loads((REPOSITORY_EXAMPLES_DIR / filename).read_text())
@@ -69,7 +69,7 @@ def test_deconvolution_examples_use_conservative_production_like_settings():
 
 
 def test_3d_deconvolution_example_shares_one_preserve_conversion():
-    filename = "synthetic-3d-deconvolution-rl-tv.json"
+    filename = "synthetic-3d-rl-tv-comparison.json"
     document = json.loads((REPOSITORY_EXAMPLES_DIR / filename).read_text())
     conversion_nodes = [
         node for node in document["nodes"] if node["operation_id"] == "convert_dtype"

@@ -53,6 +53,10 @@ EXAMPLE_WORKFLOW_SCIENTIFIC_HASHES = {
         "86ac0b2e1e89014922eb93e62b1221abb97db246e89b1274e69986cf040fc8a6"
     ),
     "synthetic-3d-deconvolution-rl-tv.json": (
+        "a3536322e38a51e3be04600a113accdbdb8c3159ffec5cadbc9fc1b02eb79307"
+    ),
+    # Preserve the prior 3D bead comparison exactly as a separate worked example.
+    "synthetic-3d-rl-tv-comparison.json": (
         "e8b27ed9b252f7ca625c9439a79251d57b6812b05a9525bcfe72a8e9a751ade0"
     ),
     "synthetic-3d-mesh-morphology.json": (

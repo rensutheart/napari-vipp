@@ -59,6 +59,7 @@ registry):
 - `object-colocalization`
 - `deconvolution-2d`
 - `deconvolution-3d`
+- `deconvolution-3d-compare`
 
 The older aliases `intensity`, `merged`, `morphology`, `mesh`, `object-coloc`,
 and `deconvolution` remain accepted for compatibility.
@@ -108,7 +109,8 @@ example...**. Its actively maintained source also remains under
 | `synthetic-colocalization-overlap.json` | `VIPP synthetic colocalization` | Whole-image and ROI-masked Costes overlays and Pearson/Manders metrics, plus a Boolean overlap-mask → 3D face-connected cleanup (20 voxels) → labeling → object-measurement branch. No RACC nodes; open as `colocalization-overlap`. |
 | `synthetic-object-colocalization-association.json` | `VIPP synthetic colocalization` | Object-aware colocalization and association review path using named red/green channel tunnels: thresholded channel labels, object colocalization rows, label overlap, nearest-object distances, event localization, and merged morphology/colocalization tables. |
 | `synthetic-deconvolution-rl-tv.json` | `VIPP synthetic deconvolution image` plus `VIPP synthetic measured PSF` | PSF-aware restoration review path with ordinary RL and RL-TV side by side at 25 iterations. RL-TV uses the conservative production-like `0.002` regularization; compare with zero before increasing it. |
-| `synthetic-3d-deconvolution-rl-tv.json` | `VIPP synthetic 3D deconvolution volume` plus `VIPP synthetic 3D measured PSF` | Volumetric PSF-aware review path with one shared, visible `float32` Preserve conversion feeding matched 25-iteration RL/RL-TV branches, a matched ZYX PSF, the authored `1e-12` filter epsilon, and conservative `0.002` TV regularization. The conversion does not rescale intensity. GPU agreement is a backend check, not proof that the PSF, iteration count, or restored structures are scientifically valid. |
+| `synthetic-3d-deconvolution-rl-tv.json` | `VIPP synthetic fluorescence cells` plus `VIPP synthetic fluorescence PSF` | `deconvolution-3d`: restore the blurred, noisy cell-like structures using the known synthetic PSF. Ten 3D RL-TV iterations precede per-plane background subtraction and Gaussian smoothing. No external images, saved device timings or GPU required. |
+| `synthetic-3d-rl-tv-comparison.json` | `VIPP synthetic 3D deconvolution volume` plus `VIPP synthetic 3D measured PSF` | `deconvolution-3d-compare`: the original compact comparison. A shared `float32` Preserve conversion feeds matched 25-iteration RL/RL-TV branches; filter epsilon is `1e-12` and TV regularization is `0.002`. |
 
 ## Validation Expectations
 
@@ -181,6 +183,7 @@ The current measurement/morphology phase is represented by:
 - `synthetic-object-colocalization-association.json`;
 - `synthetic-deconvolution-rl-tv.json`;
 - `synthetic-3d-deconvolution-rl-tv.json`;
+- `synthetic-3d-rl-tv-comparison.json`;
 - `synthetic-batch-provenance.json`.
 
 Together these cover object morphology, intensity per object, table merging,

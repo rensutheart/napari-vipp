@@ -61,9 +61,10 @@ Implemented first pass:
 - Read-only RL/RL-TV inspector preflight for PSF rank, known physical sampling,
   values, normalization, shape, centering, and support. It reports `Ready`,
   `Warning`, `Invalid`, or `Unknown` without modifying the PSF.
-- Deterministic synthetic deconvolution samples plus 2D and 3D review workflows:
-  `examples/synthetic-deconvolution-rl-tv.json` and
-  `examples/synthetic-3d-deconvolution-rl-tv.json`.
+- Deterministic synthetic deconvolution samples plus matched 2D and 3D
+  comparison workflows: `examples/synthetic-deconvolution-rl-tv.json` and
+  `examples/synthetic-3d-rl-tv-comparison.json`. The bundled fluorescence-cell
+  restoration demo is `examples/synthetic-3d-deconvolution-rl-tv.json`.
 - User-facing restoration documentation and parameter caveats in
   `docs/user-guide.md`.
 

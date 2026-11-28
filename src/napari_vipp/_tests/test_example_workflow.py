@@ -74,7 +74,7 @@ DECONVOLUTION_EXAMPLE_WORKFLOW = (
 DECONVOLUTION_3D_EXAMPLE_WORKFLOW = (
     Path(__file__).resolve().parents[3]
     / "examples"
-    / "synthetic-3d-deconvolution-rl-tv.json"
+    / "synthetic-3d-rl-tv-comparison.json"
 )
 BATCH_PROVENANCE_EXAMPLE_WORKFLOW = (
     Path(__file__).resolve().parents[3] / "examples" / "synthetic-batch-provenance.json"

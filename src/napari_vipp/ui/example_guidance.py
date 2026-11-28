@@ -733,6 +733,25 @@ EXAMPLE_GUIDANCE_BY_ID: Mapping[str, ExampleGuidance] = MappingProxyType(
             ),
         ),
         "deconvolution-3d": ExampleGuidance(
+            purpose="Restore a blurred cell volume and inspect each filtering stage.",
+            data="Simulated fluorescence cells and the known 3D PSF used to blur them",
+            explore=(
+                "Select Blurred cell phantom. Look for curved filaments and rings.",
+                "Calculate the workflow and inspect the RL-TV result at the same Z.",
+                "Compare the restored, background-corrected and smoothed images.",
+            ),
+            results=("Restored 3D cells", "Background-corrected and smoothed images"),
+            try_this=(
+                "Toggle between the original and restored slices. "
+                "With a supported GPU, compare execution times in Compute → Custom "
+                "using Find fastest without changing the restoration parameters."
+            ),
+            caution=(
+                "The PSF is simulated, not measured. Sharper features demonstrate "
+                "the effect of processing, not biological accuracy."
+            ),
+        ),
+        "deconvolution-3d-compare": ExampleGuidance(
             purpose=(
                 "Restore a full image volume using a matching 3D point-spread function."
             ),

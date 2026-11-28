@@ -103,7 +103,11 @@ from napari_vipp._graph import (
     PortLabelMode,
     ThumbnailStatsBadgeKind,
 )
-from napari_vipp._sample_data import make_sample_data
+from napari_vipp._sample_data import (
+    RESTORATION_SAMPLE_NAMES,
+    make_restoration_sample,
+    make_sample_data,
+)
 from napari_vipp.core.batch import (
     BATCH_CONFIG_FILENAME,
     BATCH_SCRIPT_FILENAME,
@@ -20812,27 +20816,42 @@ class VippWidget(QWidget):
         return names
 
     def _sample_names(self) -> list[str]:
-        return list(self._sample_payloads().keys())
+        # The image for the larger restoration example is made only on demand.
+        return [
+            *(n for n in self._sample_payloads() if n not in RESTORATION_SAMPLE_NAMES),
+            *RESTORATION_SAMPLE_NAMES,
+        ]
 
-    def _sample_payloads(self) -> dict[str, SourcePayload]:
+    def _sample_payloads(self, sample_name: str = "") -> dict[str, SourcePayload]:
         if self._sample_payload_cache is None:
-            payloads: dict[str, SourcePayload] = {}
-            for data, metadata, _layer_type in make_sample_data():
-                name = str(metadata.get("name", "VIPP sample"))
-                if not isinstance(data, np.ndarray):
-                    raise TypeError(
-                        "Bundled VIPP samples must be NumPy arrays before "
-                        "they enter the immutable source cache."
-                    )
-                data.setflags(write=False)
-                payloads[name] = SourcePayload(
-                    data,
-                    metadata.get("metadata", {}),
-                    name,
-                    revision_token=BundledSampleRevisionToken(name),
-                )
-            self._sample_payload_cache = payloads
+            self._sample_payload_cache = dict(
+                self._immutable_sample(data, kwargs)
+                for data, kwargs, _ in make_sample_data()
+            )
+        if (
+            sample_name in RESTORATION_SAMPLE_NAMES
+            and sample_name not in self._sample_payload_cache
+        ):
+            data, kwargs, _ = make_restoration_sample(sample_name)
+            name, payload = self._immutable_sample(data, kwargs)
+            self._sample_payload_cache[name] = payload
         return self._sample_payload_cache
+
+    @staticmethod
+    def _immutable_sample(data, kwargs) -> tuple[str, SourcePayload]:
+        name = str(kwargs.get("name", "VIPP sample"))
+        if not isinstance(data, np.ndarray):
+            raise TypeError(
+                "Bundled VIPP samples must be NumPy arrays before "
+                "they enter the immutable source cache."
+            )
+        data.setflags(write=False)
+        return name, SourcePayload(
+            data,
+            kwargs.get("metadata", {}),
+            name,
+            revision_token=BundledSampleRevisionToken(name),
+        )
 
     def _uncached_async_file_source_specs(
         self, *, source_node_ids: set[str] | None = None
@@ -21565,7 +21584,7 @@ class VippWidget(QWidget):
             )
         if mode == "sample":
             sample_name = str(node.params.get("sample_name", "")).strip()
-            payloads = self._sample_payloads()
+            payloads = self._sample_payloads(sample_name)
             if not sample_name and payloads:
                 sample_name = next(iter(payloads))
             payload = payloads.get(sample_name)
