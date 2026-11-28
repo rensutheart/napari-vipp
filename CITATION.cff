@@ -6,6 +6,6 @@ authors:
     given-names: "Rensu P."
 repository-code: "https://github.com/rensutheart/napari-vipp"
 url: "https://github.com/rensutheart/napari-vipp"
-version: "0.16.0a10"
-date-released: "2026-11-19"
+version: "0.16.0a11"
+date-released: "2026-11-28"
 license: "BSD-3-Clause"
