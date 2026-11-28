@@ -73,8 +73,8 @@ def test_chooser_prioritizes_analysis_and_collapses_developer_workflows(qtbot):
     qtbot.addWidget(dialog)
     assert dialog.tree.columnCount() == 1
     assert dialog.tree.wordWrap()
-    assert len(list(_items(dialog))) == len(EXAMPLE_WORKFLOWS) == 35
-    assert "35" in dialog.count_label.text()
+    assert len(list(_items(dialog))) == len(EXAMPLE_WORKFLOWS) == 36
+    assert str(len(EXAMPLE_WORKFLOWS)) in dialog.count_label.text()
     review_ids = {
         "review-channels-2d",
         "review-mask-3d",

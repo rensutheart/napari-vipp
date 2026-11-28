@@ -380,8 +380,17 @@ EXAMPLE_WORKFLOWS: tuple[ExampleWorkflowSpec, ...] = (
     ExampleWorkflowSpec(
         "deconvolution-3d",
         "Restoration & PSF",
-        "3D Richardson-Lucy / TV Deconvolution",
+        "Restore synthetic fluorescence cells (3D RL-TV)",
         "synthetic-3d-deconvolution-rl-tv.json",
+        ("VIPP synthetic fluorescence cells", "VIPP synthetic fluorescence PSF"),
+        "Follow a blurred cell phantom from its matched PSF through 3D restoration, "
+        "background subtraction and smoothing.",
+    ),
+    ExampleWorkflowSpec(
+        "deconvolution-3d-compare",
+        "Restoration & PSF",
+        "Compare 3D RL and RL-TV on beads",
+        "synthetic-3d-rl-tv-comparison.json",
         (
             "VIPP synthetic 3D deconvolution volume",
             "VIPP synthetic 3D measured PSF",

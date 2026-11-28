@@ -352,7 +352,11 @@ def collect_latency_evidence(
 def _source_payloads(definition) -> tuple[dict[str, object], list[dict[str, object]]]:
     import numpy as np
 
-    from napari_vipp._sample_data import make_sample_data
+    from napari_vipp._sample_data import (
+        RESTORATION_SAMPLE_NAMES,
+        make_restoration_sample,
+        make_sample_data,
+    )
     from napari_vipp.core.pipeline import SourcePayload
 
     catalog = {
@@ -366,6 +370,9 @@ def _source_payloads(definition) -> tuple[dict[str, object], list[dict[str, obje
         if node.operation_id != "input":
             continue
         sample_name = str(node.params.get("sample_name", "")).strip()
+        if sample_name in RESTORATION_SAMPLE_NAMES and sample_name not in catalog:
+            data, kwargs, _kind = make_restoration_sample(sample_name)
+            catalog[sample_name] = (data, kwargs)
         if not sample_name or sample_name not in catalog:
             raise EvidenceError(
                 f"Source node {node_id!r} does not name an available VIPP sample."

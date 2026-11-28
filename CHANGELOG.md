@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The bundled 3D RL-TV example now restores a simulated fluorescence stack
+  with curved filaments and small rings. It runs on CPU without external
+  files; the original bead workflow remains available for comparing RL and RL-TV.
+
 ## 0.16.0a10 - 2026-11-19
 
 - Add **Open Recent** to the three-dot Workflow actions menu. Hover to see
