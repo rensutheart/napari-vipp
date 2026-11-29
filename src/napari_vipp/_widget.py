@@ -33465,6 +33465,10 @@ class VippWidget(QWidget):
         self._active_thumbnail_contrast_cancel_event = None
         self._thumbnail_user_cancel_requested_run_id = None
         self._pending_thumbnail_contrast_limit_keys.difference_update(result.keys)
+        live_statistics = {}
+        live_errors = {}
+        # The worker's aggregate error repeats the per-preview errors when present.
+        unscoped_error = result.error.strip() if not result.errors else ""
         if not discarded and not result.cancelled:
             live_limits = {
                 key: limits
@@ -33570,22 +33574,22 @@ class VippWidget(QWidget):
             )
         elif discarded:
             pass
-        elif result.errors or result.error:
-            affected = self._thumbnail_statistics_node_summary(result.errors)
-            affected_note = f" Affected nodes: {affected}." if affected else ""
+        elif live_errors or unscoped_error:
+            details = unscoped_error or self._thumbnail_statistics_issue_details(
+                live_errors.items()
+            )
             self._set_status(
-                "Some thumbnail statistics could not be completed; previous "
-                f"complete previews were retained.{affected_note} Select an affected "
-                "node and inspect Thumbnail contrast for details.",
+                "Some node previews could not update their contrast. "
+                "Select Details to see why.",
                 severity=MessageSeverity.WARNING,
+                detail=details,
             )
         else:
             fallback_keys = tuple(
                 key
-                for key, item in result.statistics.items()
+                for key, item in live_statistics.items()
                 if bool(getattr(item, "used_fallback", False))
             )
-            fallback_nodes = self._thumbnail_statistics_node_summary(fallback_keys)
             if fallback_keys:
                 fallback_count = len(
                     {
@@ -33594,13 +33598,23 @@ class VippWidget(QWidget):
                         if isinstance(key, tuple) and len(key) > 1
                     }
                 ) or len(fallback_keys)
-                fallback_note = f": {fallback_nodes}" if fallback_nodes else ""
+                details = self._thumbnail_statistics_issue_details(
+                    (
+                        key,
+                        live_statistics[key].fallback_message.strip()
+                        or _thumbnail_fallback_status_summary(
+                            live_statistics[key].fallback_reason_code
+                        ),
+                    )
+                    for key in fallback_keys
+                )
+                previews = "node preview" if fallback_count == 1 else "node previews"
                 self._set_status(
-                    f"Thumbnail statistics used a visible CPU fallback for "
-                    f"{fallback_count} node{'s' if fallback_count != 1 else ''}"
-                    f"{fallback_note}. Select an affected node and inspect "
-                    "Thumbnail contrast for details.",
+                    "VIPP used the CPU to set contrast for "
+                    f"{fallback_count} {previews}. "
+                    "Select Details to see why.",
                     severity=MessageSeverity.WARNING,
+                    detail=details,
                 )
         if not discarded and not result.cancelled and not self._closing:
             self._update_thumbnails()
@@ -33659,22 +33673,21 @@ class VippWidget(QWidget):
             QTimer.singleShot(0, self.run_pipeline)
         return True
 
-    def _thumbnail_statistics_node_summary(self, keys: Iterable[tuple]) -> str:
-        """Return a compact, deterministic title list for result-key nodes."""
-        node_ids = sorted(
-            {
-                str(key[1])
-                for key in keys
-                if isinstance(key, tuple)
-                and len(key) > 1
-                and str(key[1]) in self.pipeline.nodes
-            },
-            key=lambda node_id: self._node_title(node_id).casefold(),
-        )
-        titles = [self._node_title(node_id) for node_id in node_ids]
-        shown = titles[:3]
-        suffix = "" if len(titles) <= 3 else f" and {len(titles) - 3} more"
-        return ", ".join(shown) + suffix
+    def _thumbnail_statistics_issue_details(
+        self, issues: Iterable[tuple[tuple, str]]
+    ) -> str:
+        """Return the reported reasons for the affected previews."""
+        details = {}
+        for key, reason in issues:
+            node_id = str(key[1]) if len(key) > 1 else ""
+            title = (
+                self._node_title(node_id)
+                if node_id in self.pipeline.nodes
+                else "Node preview"
+            )
+            reason = reason.strip() or "VIPP did not receive a specific reason."
+            details[node_id, reason] = f"{title}\n{reason}"
+        return "\n\n".join(sorted(details.values(), key=str.casefold))
 
     def _thumbnail_channel_axis_for_contrast(
         self,

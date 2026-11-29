@@ -20380,19 +20380,37 @@ def test_thumbnail_status_deduplicates_fallback_and_marks_cached_policy(
         "Exact GPU thumbnail percentiles currently support native uint8 and "
         "uint16 image data."
     )
-    widget._thumbnail_contrast_statistics_cache[request.key] = (
-        _thumbnail_statistics_result(
-            data,
-            intended_backend=ThumbnailStatisticsBackend.GPU_CUPY,
-            actual_backend=ThumbnailStatisticsBackend.CPU_NUMPY,
-            decision_reason_code="gpu_ineligible",
-            decision_reason=repeated_reason,
-            fallback_reason_code="gpu_ineligible",
-            fallback_message=f"  {repeated_reason.rstrip('.')}  ",
-            requested_compute_mode=ComputeMode.PREFER_GPU,
-        )
+    statistics = _thumbnail_statistics_result(
+        data,
+        intended_backend=ThumbnailStatisticsBackend.GPU_CUPY,
+        actual_backend=ThumbnailStatisticsBackend.CPU_NUMPY,
+        decision_reason_code="gpu_ineligible",
+        decision_reason=repeated_reason,
+        fallback_reason_code="gpu_ineligible",
+        fallback_message=f"  {repeated_reason.rstrip('.')}  ",
+        requested_compute_mode=ComputeMode.PREFER_GPU,
     )
     widget._compute_mode = ComputeMode.PREFER_GPU
+    widget._thumbnail_contrast_identity_refs[request.key] = weakref.ref(data)
+    widget._active_thumbnail_contrast_run_id = 408
+    widget._on_thumbnail_contrast_limit_finished(
+        ThumbnailContrastLimitResult(
+            408,
+            frozenset((request.key,)),
+            {request.key: statistics.limits},
+            statistics={request.key: statistics},
+        )
+    )
+
+    assert "set contrast for 1 node preview" in widget.status_label.text()
+    assert (
+        "Image Source\nExact GPU thumbnail percentiles"
+        in widget.status_label.toolTip()
+    )
+    assert not widget.status_actions.details_button.isHidden()
+    widget.status_actions.details_button.click()
+    details_text = widget.status_actions.findChild(QPlainTextEdit).toPlainText()
+    assert repeated_reason.rstrip(".") in details_text
 
     widget._sync_node_thumbnail_statistics_presentation(
         "input",
@@ -20845,6 +20863,9 @@ def test_thumbnail_statistics_failure_keeps_partial_results_and_explains_preview
     widget.preview_mode_combo.setCurrentText("Off")
     successful_key = ("scalar", "input", 408, "successful")
     failed_key = ("scalar", "input", 408, "failed")
+    stale_key = ("scalar", "input", 408, "stale")
+    active_error = "GPU and CPU statistics failed"
+    stale_error = "Old preview scan failed"
     statistics = _thumbnail_statistics_result(data)
     widget._thumbnail_contrast_identity_refs.update(
         {
@@ -20857,21 +20878,26 @@ def test_thumbnail_statistics_failure_keeps_partial_results_and_explains_preview
     widget._on_thumbnail_contrast_limit_finished(
         ThumbnailContrastLimitResult(
             408,
-            frozenset((successful_key, failed_key)),
+            frozenset((successful_key, failed_key, stale_key)),
             {successful_key: statistics.limits},
+            error=f"{active_error}; {stale_error}",
             statistics={successful_key: statistics},
-            errors={failed_key: "GPU and CPU statistics failed"},
+            errors={failed_key: active_error, stale_key: stale_error},
         )
     )
 
     assert widget._thumbnail_contrast_limit_cache[successful_key] == (statistics.limits)
     assert widget._thumbnail_contrast_statistics_cache[successful_key] is statistics
-    assert widget._thumbnail_contrast_failure_cache[failed_key] == (
-        "GPU and CPU statistics failed"
-    )
+    assert widget._thumbnail_contrast_failure_cache[failed_key] == active_error
+    assert stale_key not in widget._thumbnail_contrast_failure_cache
     assert widget.status_label.property("messageSeverity") == "warning"
-    assert "previous complete previews were retained" in widget.status_label.text()
-    assert "Affected nodes: Image Source" in widget.status_label.text()
+    assert "could not update their contrast" in widget.status_label.text()
+    assert f"Image Source\n{active_error}" in widget.status_label.toolTip()
+    assert not widget.status_actions.details_button.isHidden()
+    widget.status_actions.details_button.click()
+    details_text = widget.status_actions.findChild(QPlainTextEdit).toPlainText()
+    assert details_text.count(active_error) == 1
+    assert stale_error not in details_text
 
     widget.preview_mode_combo.setCurrentText("Slice")
     widget.graph_view.set_thumbnail(

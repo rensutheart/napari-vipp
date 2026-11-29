@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Explain when node previews use CPU for contrast and show the affected nodes
+  and their reasons in the status bar's Details dialog.
+
 ## 0.16.0a11 - 2026-11-28
 
 - The bundled 3D RL-TV example now restores a simulated fluorescence stack
