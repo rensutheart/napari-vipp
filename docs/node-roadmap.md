@@ -56,6 +56,12 @@ prompt-based segmentation and annotation. Evaluate
 when a workflow uses SAM3-assisted annotations as U-Net training data. Keep
 model installation, training, and interactive prompting in the external tools.
 
+Include [napari AI Lab](https://true-north-intelligent-algorithms.github.io/napari-ai-lab/)
+as a pre-alpha pilot candidate for 2D instance segmentation. Start with one
+Cellpose or StarDist prediction and compare the shared napari Labels layer with
+the saved prediction imported through VIPP Batch. Check object IDs, grid
+alignment and calibration through both routes.
+
 1. Qualify and document the existing handoff with one representative microscopy
    dataset. Test shared napari layers in a disposable compatible Python
    environment, and file-based interchange for separate environments and
@@ -71,7 +77,9 @@ model installation, training, and interactive prompting in the external tools.
    execution inside VIPP Batch or Python export. First verify a supported
    upstream headless API or CLI. Record the model and weights, preprocessing,
    inference settings and device. Keep model runtimes optional and preserve the
-   file-based handoff when environments differ.
+   file-based handoff when environments differ. Evaluate AI Lab's scikit-ops
+   approach to isolated model environments before choosing any plugin-specific
+   inference adapter.
 
 ## Implementation checks
 
