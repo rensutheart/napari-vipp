@@ -136,6 +136,8 @@ only in vipp-mkdocs. This directory is for contributors and coding agents.
 - [App improvements plan](app-improvements-plan.md) records the completed UI,
   graph-feedback, and RL-TV safety work packages.
 - [Node roadmap](node-roadmap.md) lists future nodes in implementation order.
+- [napari plugin interoperability plan](plugin-interoperability-plan.md) orders
+  companion-tool pilots and records the tests for adopting an external backend.
 - [MitoMorph feature parity](mitomorph-feature-parity.md) tracks remaining
   measurement goals.
 - [Durable GPU execution](durable-gpu-execution.md) records the current public

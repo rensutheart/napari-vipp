@@ -48,6 +48,9 @@ could improve on the existing seeded workflows.
 
 ## Interoperability with segmentation plugins
 
+See the [napari plugin interoperability plan](plugin-interoperability-plan.md)
+for the cross-workflow pilot order and evaluation criteria.
+
 Use [U-Net Assistant](https://napari-hub.org/plugins/napari-unet-assistant.html)
 for supervised training and prediction, and
 [SAM3 Assistant](https://napari-hub.org/plugins/napari-sam3-assistant.html) for
