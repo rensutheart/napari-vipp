@@ -1,31 +1,33 @@
-# VIPP 0.16.0a11
+# VIPP 0.16.0a12
 
-VIPP 0.16.0a11 is a small non-AI alpha update with a more informative bundled fluorescence-restoration example. It builds on 0.16.0a10; all AI workflow-authoring and custom-node work remains excluded for 0.17.
+VIPP 0.16.0a12 improves calibrated image navigation and adds explicit time-point extraction. It builds on 0.16.0a11; AI workflow authoring and custom nodes remain excluded for 0.17.
 
-## Restore synthetic fluorescence cells
+## Browse calibrated samples without skipped slices
 
-- In **Open example…**, search for **fluorescence cells** to open **Restore synthetic fluorescence cells (3D RL-TV)**.
-- Explore a simulated 16 × 512 × 512 cell volume with curved filaments, dark centres and small rings, without downloading microscopy data.
-- The image and its known synthetic PSF use matching calibrated Z/Y/X sampling of 0.30 × 0.10 × 0.10 µm.
-- Follow the graph through PSF preparation and ten-iteration 3D Richardson–Lucy TV deconvolution.
-- Inspect the later background-subtracted and Gaussian-smoothed outputs separately: those two cleanup steps run per XY plane, not as volumetric restoration.
-- The guidance explains what to inspect and how to compare the same slice or projection with matching contrast limits.
-- On a supported GPU installation, **Compute → Custom → Find fastest** can compare execution routes on your machine; it does not choose scientifically better parameters.
+- Open **VIPP synthetic 3D volume** from napari's **File → Open Sample** menu on its authored Z/Y/X calibration, centered with a single Z slider.
+- Move through every physical slice from either VIPP's view-dimension controls or napari's sliders, including when other open layers extend the shared slider range.
+- Keep slice indices aligned when the inspected image uses different spacing, origins or compatible physical units.
+- Open registration, tracking and image-review samples in compatible groups rather than combining unrelated grids into one initial view.
+- The registration menu separates 2D translation pairs, 3D rigid pairs, XYZ drift time series and drift labels.
+- The tracking menu separates 2D spots and 3D labels; image review separates channels, volumes, time series and RGB/index comparisons.
+- Aligned companion layers start hidden so the primary sample remains clear.
+- Reframe a newly opened source when its displayed field of view changes, including 3D and non-default 2D orientations.
+- Preserve hand-set pan and zoom when only an undisplayed slice extent changes, while keeping the selected slice within the new bounds.
 
-## Keep the compact comparison and reuse the samples
+## Extract one time point
 
-- The original bead-volume example remains available as **Compare 3D RL and RL-TV on beads**, with launcher ID `deconvolution-3d-compare`.
-- Its ordinary RL and RL-TV branches retain their shared input, PSF and 25 iterations; the familiar `deconvolution-3d` ID now opens the fluorescence-cell example.
-- Choose **VIPP synthetic fluorescence cells** or **VIPP synthetic fluorescence PSF** independently in Image Source, or open their pair through **File → Open Sample → VIPP synthetic fluorescence restoration**.
-- The larger new samples are generated only when requested and retained through the normal immutable source-cache binding.
-- The example chooser, bundled resources, sample catalogue, README workspace image and matching manual describe the new workflow and the retained comparison.
+- Add **Extract Time Point** from **Image Data → Axes & Regions** to select a zero-based frame on a uniquely declared time axis.
+- Select time even when T is not the first array dimension; the node does not guess that a Z stack is a time series.
+- Keep the selected frame's values and data type exactly, including masks and large label IDs, without changing the source.
+- Drop only T while retaining the remaining axis calibration, channel metadata and selected-time history.
+- Use the operation in saved workflows, batch processing and exported Python.
+- Explore the new time-point branch in the exhaustive inspector showcase alongside the existing Select Axis Slice branch.
+- Receive clear errors for missing or ambiguous time axes, noninteger selections and indices outside the available time points.
 
 ## Scientific and release boundaries
 
-These are deterministic synthetic demonstrations, not acquired microscopy, an experimentally measured PSF, or evidence of biological accuracy. Sharper or cleaner output alone does not establish a scientifically valid restoration. Real bead-PSF and representative microscopy validation remain separate work.
+The synthetic samples demonstrate behavior, not biological accuracy. Calibrated navigation and time-axis handling change; GPU provider algorithms, workflow/batch schema versions, dependency pins and installer engines do not. This release does not claim broader GPU or microscopy validation.
 
-Scientific kernels, CUDA providers, workflow/batch schemas, runtime dependency pins and installer engines are unchanged. This release changes sample generation, example resources, sample entry points and their user-interface guidance; it does not introduce a new restoration algorithm or wider GPU qualification.
+Windows x86_64 and separate macOS arm64/x86_64 installers are **unsigned alpha builds**; macOS packages remain unnotarized and CPU-only. See the [0.16.0a12 manual](https://rensutheart.github.io/vipp-mkdocs/0.16.0a12/) and [release qualification plan](https://github.com/rensutheart/napari-vipp/blob/v0.16.0a12/docs/release-0.16.0a12-plan.md).
 
-Windows x86_64 and separate macOS arm64/x86_64 installers are **unsigned alpha builds**; macOS packages are also unnotarized and CPU-only. Use the matching checksum files, the [0.16.0a11 manual](https://rensutheart.github.io/vipp-mkdocs/0.16.0a11/), and the [release plan and qualification boundaries](https://github.com/rensutheart/napari-vipp/blob/v0.16.0a11/docs/release-0.16.0a11-plan.md).
-
-[Full source comparison: 0.16.0a10 → 0.16.0a11](https://github.com/rensutheart/napari-vipp/compare/v0.16.0a10...v0.16.0a11)
+[Full source comparison: 0.16.0a11 → 0.16.0a12](https://github.com/rensutheart/napari-vipp/compare/v0.16.0a11...v0.16.0a12)

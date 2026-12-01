@@ -45,6 +45,154 @@ def test_generated_layer_installs_cursor_guard_without_touching_user_layer(
         viewer.layers.clear()
 
 
+@pytest.mark.parametrize(
+    ("switch_workflow", "origin", "mixed_units"),
+    (
+        (False, 1.0, False),
+        (True, 1.0, False),
+        (False, 1.125, False),
+        (False, 1.125, True),
+    ),
+    ids=(
+        "selected-layer",
+        "workflow-switch",
+        "origin-between-native-ticks",
+        "mixed-units",
+    ),
+)
+def test_linked_z_steps_use_selected_layer_grid(
+    qtbot, monkeypatch, switch_workflow, origin, mixed_units,
+):
+    viewer = ViewerModel()
+    if mixed_units and not hasattr(viewer.dims, "units"):
+        pytest.skip("This napari viewer has no shared scene units.")
+    native_factor = 1000 if mixed_units else 1
+    other = viewer.add_image(
+        np.zeros((3, 34, 8, 9), dtype=np.uint8),
+        name="Earlier time series",
+        rgb=False,
+        visible=False,
+        scale=(1, 0.25 * native_factor, native_factor, native_factor),
+        translate=(0, -2 * native_factor, 0, 0),
+        metadata={"axes": "TZYX"},
+        **({"units": ("s", "nm", "nm", "nm")} if mixed_units else {}),
+    )
+    data = np.broadcast_to(np.arange(1, 7)[:, None, None], (6, 8, 9)).copy()
+    source = viewer.add_image(
+        data,
+        name="Selected volume",
+        rgb=False,
+        scale=(0.5, 1, 1),
+        translate=(origin, 0, 0),
+        metadata={"axes": "ZYX"},
+        **({"units": ("um", "um", "um")} if mixed_units else {}),
+    )
+    widget = VippWidget(viewer, defer_initial_run=True)
+    qtbot.addWidget(widget)
+    monkeypatch.setattr(
+        widget, "_should_run_pipeline_in_background", lambda *args, **kwargs: False
+    )
+
+    def inspect_source(layer):
+        widget.pipeline.nodes["input"].params.update(
+            source_mode="napari layer", layer_name=layer.name,
+        )
+        widget.run_pipeline(force_sync=True)
+        widget.graph_view.select_node("input")
+        qtbot.waitUntil(lambda: "VIPP Inspect" in viewer.layers)
+        return viewer.layers["VIPP Inspect"]
+
+    if switch_workflow:
+        outgoing = inspect_source(other)
+        new_workflow = widget._workflow_tabs.create_blank(make_current=False)
+        new_index = widget._workflow_tabs.index_of(new_workflow.session_id)
+        assert widget._activate_workflow_tab(new_index, check_safety=False)
+        assert all(layer is not outgoing for layer in viewer.layers)
+
+    inspect = inspect_source(source)
+    if mixed_units:
+        # Exercise linking when the scene converts a calibrated Inspect layer
+        # from micrometres to the resident layer's nanometres.
+        inspect.units = ("um", "um", "um")
+    widget.follow_dims_checkbox.setChecked(True)
+    assert other in viewer.layers and not other.visible
+    assert viewer.dims.nsteps[:2] == (3, 34)
+    assert tuple(viewer.dims.not_displayed) == (0, 1)
+    (z,) = widget._view_dim_axes()
+    assert z.label == "Z"
+    scene_factor = (
+        (1.0 * inspect.units[0]).to(viewer.dims.units[1]).magnitude
+        if mixed_units else 1
+    )
+
+    for index in range(len(data)):
+        widget._on_view_dim_changed(z.step_axis, index)
+        assert viewer.dims.point[1] == pytest.approx(
+            (origin + 0.5 * index) * scene_factor
+        )
+        np.testing.assert_array_equal(inspect._data_view, data[index])
+        assert widget._view_dim_axes()[0].value == index
+
+    viewer.dims.set_current_step(1, 16)  # This grid position rounds to local slice 2.
+    assert widget._view_dim_axes()[0].value == 2
+    np.testing.assert_array_equal(inspect._data_view, data[2])
+    viewer.layers.clear()
+
+
+def test_linked_z_steps_use_replacement_file_grid(qtbot, monkeypatch, tmp_path):
+    from tifffile import imwrite
+
+    viewer = ViewerModel()
+    other = viewer.add_image(
+        np.zeros((3, 34, 8, 9), dtype=np.uint16),
+        name="Resident time series",
+        rgb=False,
+        visible=False,
+        scale=(1, 0.25, 1, 1),
+        translate=(0, -2, 0, 0),
+    )
+    widget = VippWidget(viewer, defer_initial_run=True)
+    qtbot.addWidget(widget)
+    monkeypatch.setattr(
+        widget, "_should_run_pipeline_in_background", lambda *args, **kwargs: False
+    )
+    widget.graph_view.select_node("input")
+    widget.follow_dims_checkbox.setChecked(True)
+    first = np.ones((12, 18, 20), dtype=np.uint16)
+    second = np.broadcast_to(
+        np.arange(1, 7, dtype=np.uint16)[:, None, None], (6, 8, 9),
+    ).copy()
+    for name, stack, spacing in (("first", first, 0.75), ("second", second, 0.5)):
+        path = tmp_path / f"{name}.ome.tif"
+        imwrite(
+            path,
+            stack,
+            photometric="minisblack",
+            metadata={"axes": "ZYX", "PhysicalSizeZ": spacing},
+        )
+        assert widget._open_image_path_on_source_node(
+            widget.pipeline.nodes["input"], str(path)
+        )
+        qtbot.waitUntil(
+            lambda expected_shape=stack.shape: "VIPP Inspect" in viewer.layers
+            and viewer.layers["VIPP Inspect"].data.shape == expected_shape,
+            timeout=10_000,
+        )
+
+    (z,) = widget._view_dim_axes()
+    assert z.label == "Z"
+    inspect = viewer.layers["VIPP Inspect"]
+    assert len(viewer.layers) == 2
+    assert other in viewer.layers and not other.visible
+    assert viewer.dims.nsteps[:2] == (3, 34)
+    for index in range(len(second)):
+        widget._on_view_dim_changed(z.step_axis, index)
+        assert viewer.dims.point[1] == pytest.approx(0.5 * index)
+        np.testing.assert_array_equal(inspect._data_view, second[index])
+
+    viewer.layers.clear()
+
+
 @pytest.mark.parametrize("initial_3d", (False, True))
 def test_zcyx_inspect_volume_retains_channel_slider_and_syncs_both_ways(
     qtbot, initial_3d,

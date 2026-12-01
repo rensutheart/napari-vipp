@@ -83,6 +83,7 @@ LABEL_OPERATIONS = {
 }
 KIND_PRESERVING_OPERATIONS = {
     "crop_stack",
+    "extract_time_point",
     "rescale_axes",
     "clear_border_objects",
     "remove_small_objects",
@@ -1555,6 +1556,27 @@ def _axes_from_value(value, shape: tuple[int, ...]):
     return None
 
 
+def explicit_time_axis_index(state: ImageState) -> int | None:
+    """Find a unique explicitly declared time axis without positional inference."""
+    candidates = tuple(
+        index
+        for index, axis in enumerate(state.axes)
+        if axis.type.strip().casefold() == "time"
+        or axis.name.strip().casefold() in {"t", "time"}
+    )
+    if len(candidates) != 1:
+        return None
+    index = candidates[0]
+    axis = state.axes[index]
+    if not axis.is_explicit or axis.type.strip().casefold() not in {
+        "time",
+        "unknown",
+        "",
+    }:
+        return None
+    return index
+
+
 def _with_default_source_axes(
     axes: tuple[AxisMetadata, ...],
 ) -> tuple[AxisMetadata, ...]:
@@ -1635,6 +1657,11 @@ def _transformed_axes(
         channel_index = _channel_axis_index(axes)
         if channel_index is not None:
             return _remove_axis(axes, channel_index)
+
+    if operation_id == "extract_time_point" and arr.ndim == len(axes) - 1:
+        time_axis = explicit_time_axis_index(input_state)
+        if time_axis is not None:
+            return _remove_axis(axes, time_axis)
 
     if operation_id in CHANNEL_COLLAPSE_OPERATIONS and arr.ndim == len(axes) - 1:
         channel_index = _explicit_channel_axis_parameter(params, len(axes))
@@ -3013,6 +3040,16 @@ def _operation_history(
         return f"{operation_title}: reordered axes to {data_order}"
     if operation_id == "extract_channel":
         return f"{operation_title}: selected channel {int(params.get('channel', 0))}"
+    if operation_id == "extract_time_point":
+        index = int(params.get("time_point", 0))
+        detail = f"{operation_title}: selected time point {index}"
+        time_axis = explicit_time_axis_index(input_state)
+        if time_axis is not None:
+            axis = input_state.axes[time_axis]
+            if axis.unit:
+                time = _format_number(axis.translation + index * axis.scale)
+                detail += f" ({time} {axis.unit})"
+        return detail
     if operation_id == "composite_to_rgb":
         return _composite_to_rgb_history(input_state, operation_title, params)
     if operation_id == "skeletonize_labels":

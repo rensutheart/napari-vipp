@@ -172,7 +172,7 @@ def restore_viewer_state(viewer, state: ViewerState | None, *, layer=None) -> bo
     changed = _set(dims, "ndisplay", mode) or changed
     changed = _set(dims, "point", _adapt_point(state.point, dims, ndim)) or changed
     if layer is not None:
-        changed = _clamp_layer_slice_point(viewer, layer) or changed
+        changed = clamp_layer_slice_point(viewer, layer) or changed
     for field in ("center", "zoom", "angles", "perspective"):
         changed = _set(camera, field, getattr(state, field)) or changed
     return changed
@@ -255,8 +255,8 @@ def _projected_size(camera, size):
     return np.asarray((np.dot(np.abs(up), size), np.dot(np.abs(right), size)))
 
 
-def _scene_bounds(viewer, layer, bounds):
-    """Match public layer coordinates to the units napari renders in."""
+def layer_scene_unit_factors(viewer, layer, ndim):
+    """Return factors from layer world units to napari's shared scene units."""
     missing = object()
     units = _get(_get(viewer, "layers"), "units", missing)
     if units is missing:
@@ -265,9 +265,8 @@ def _scene_bounds(viewer, layer, bounds):
     # None means that napari found incompatible scene units and renders raw
     # values. Older viewers without unit support also use unconverted values.
     if units is None or layer_units is None:
-        return bounds
+        return np.ones(ndim)
     try:
-        ndim = bounds.shape[1]
         scene_units = tuple(units)[-ndim:]
         source_units = tuple(layer_units)[-ndim:]
         if len(scene_units) != ndim or len(source_units) != ndim:
@@ -282,17 +281,46 @@ def _scene_bounds(viewer, layer, bounds):
         return None
     if not np.isfinite(factors).all() or np.any(factors <= 0):
         return None
+    return factors
+
+
+def _scene_bounds(viewer, layer, bounds):
+    factors = layer_scene_unit_factors(viewer, layer, bounds.shape[1])
+    if factors is None:
+        return None
     with np.errstate(over="ignore", invalid="ignore"):
         converted = bounds * factors
     return converted if np.isfinite(converted).all() else None
 
 
-def _clamp_layer_slice_point(viewer, layer):
+def layer_view_bounds(viewer, layer, *, pixel_edges=True, displayed_only=False):
+    """Return copied layer bounds in the shared scene's coordinates."""
+    bounds = _layer_bounds(layer, pixel_edges=pixel_edges)
+    bounds = _scene_bounds(viewer, layer, bounds) if bounds is not None else None
+    if bounds is None or not displayed_only:
+        return bounds
+    dims = _get(viewer, "dims")
+    ndim, layer_ndim = _ndim(dims), bounds.shape[1]
+    mode = _get(dims, "ndisplay", 2)
+    mode = mode if mode in (2, 3) else 2
+    order = _order(dims) or tuple(range(ndim))
+    offset = ndim - layer_ndim
+    displayed = tuple(axis - offset for axis in order[-mode:])
+    if (
+        not ndim
+        or layer_ndim > ndim
+        or len(displayed) != mode
+        or any(not 0 <= axis < layer_ndim for axis in displayed)
+    ):
+        # Let the fitter adapt an incompatible rank/order rather than treating
+        # an absent displayed dimension as an unchanged field of view.
+        return None
+    return bounds[:, displayed]
+
+
+def clamp_layer_slice_point(viewer, layer):
     """Clamp target slice axes only; displayed point values are not moved."""
-    bounds = _layer_bounds(layer, pixel_edges=False)
-    if bounds is None:
-        return False
-    bounds = _scene_bounds(viewer, layer, bounds)
+    bounds = layer_view_bounds(viewer, layer, pixel_edges=False)
     if bounds is None:
         return False
     dims = _get(viewer, "dims")
@@ -325,11 +353,8 @@ def fit_layer_view(viewer, layer, *, margin=0.05) -> bool:
     margin = _number(margin)
     if margin is None or not 0 <= margin < 1:
         raise ValueError("View margin must be finite and between 0 and 1.")
-    bounds, camera = _layer_bounds(layer), _camera(viewer)
+    bounds, camera = layer_view_bounds(viewer, layer), _camera(viewer)
     if bounds is None or camera is None:
-        return False
-    bounds = _scene_bounds(viewer, layer, bounds)
-    if bounds is None:
         return False
     dims = _get(viewer, "dims")
     ndim, layer_ndim = _ndim(dims), bounds.shape[1]
@@ -347,7 +372,7 @@ def fit_layer_view(viewer, layer, *, margin=0.05) -> bool:
             axis for axis in order if axis >= offset
         )
         _set(dims, "order", order)
-    _clamp_layer_slice_point(viewer, layer)
+    clamp_layer_slice_point(viewer, layer)
     displayed = [axis - offset for axis in order[-mode:]]
     selected = bounds[:, displayed]
     center = selected[0] / 2 + selected[1] / 2

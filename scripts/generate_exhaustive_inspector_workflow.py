@@ -164,10 +164,12 @@ def build_workflow() -> tuple[
         remove_axes="0",
         remove_indices="2",
     )
+    extracted_time = place("extract_time_point", 680, 660, time_point=2)
     split_axis = place("split_axis", 1020, 0, axis="axis:0")
     reorder = place("reorder_axes", 1360, 0, order="YXZ")
     wire(time_source, crop)
     wire(crop, time_slice)
+    wire(crop, extracted_time)
     wire(time_slice, split_axis)
     wire(split_axis, reorder, source_port=0)
 

@@ -39,6 +39,7 @@ _OPERATION_ICON_KINDS = {
     "batch_output": "save",
     "crop_stack": "crop",
     "select_axis_slice": "axes",
+    "extract_time_point": "axes",
     "split_axis": "axes",
     "reorder_axes": "axes",
     "rescale_axes": "axes",

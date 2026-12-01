@@ -44,6 +44,13 @@
       }
     },
     {
+      "id": "extract_time_point_1",
+      "operation_id": "extract_time_point",
+      "params": {
+        "time_point": 2
+      }
+    },
+    {
       "id": "split_axis_1",
       "operation_id": "split_axis",
       "params": {
@@ -1586,6 +1593,12 @@
       "source_port": 0
     },
     {
+      "source": "crop_stack_1",
+      "target": "extract_time_point_1",
+      "target_port": 0,
+      "source_port": 0
+    },
+    {
       "source": "select_axis_slice_1",
       "target": "split_axis_1",
       "target_port": 0,
@@ -2937,6 +2950,10 @@
     "select_axis_slice_1": [
       1292.0,
       0.0
+    ],
+    "extract_time_point_1": [
+      1292.0,
+      660.0
     ],
     "split_axis_1": [
       1938.0,

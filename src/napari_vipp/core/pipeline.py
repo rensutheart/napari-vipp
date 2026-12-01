@@ -111,6 +111,7 @@ from napari_vipp.core.operations import (
     event_localization,
     expand_labels_image,
     extract_channel,
+    extract_time_point,
     fill_holes,
     filter_labels_by_property,
     filter_labels_by_volume,
@@ -1767,6 +1768,7 @@ _EXACT_AXIS_CONTRACT_OPERATIONS = frozenset(
         "composite_to_rgb",
         "crop_stack",
         "extract_channel",
+        "extract_time_point",
         "mip",
         "orthogonal_projection",
         "project_image",
@@ -3062,6 +3064,28 @@ NODE_LIBRARY: tuple[OperationSpec, ...] = (
             ParameterSpec("index", "Index", "int", 0, 0, 1024, 1),
         ),
         select_axis_slice,
+        subcategory=AXES_REGIONS_GROUP,
+        preserves_input_type=True,
+    ),
+    OperationSpec(
+        "extract_time_point",
+        "Extract Time Point",
+        IMAGE_DATA_CATEGORY,
+        "array",
+        "array",
+        (
+            ParameterSpec(
+                "time_point",
+                "Time point",
+                "int",
+                0,
+                0,
+                0,
+                1,
+                tooltip="Zero-based index on the declared time axis.",
+            ),
+        ),
+        extract_time_point,
         subcategory=AXES_REGIONS_GROUP,
         preserves_input_type=True,
     ),
@@ -10520,6 +10544,10 @@ class PrototypePipeline:
                     for index, size in enumerate(shape)
                     if index not in selections
                 )
+        elif operation_id == "extract_time_point":
+            axis = call.kwargs["time_axis"]
+            _operations.validate_time_point(params.get("time_point", 0), shape[axis])
+            output_shape = shape[:axis] + shape[axis + 1 :]
         elif operation_id == "mip":
             axis = _operations._validated_axis_index(
                 params.get("axis", 0),
@@ -11511,6 +11539,18 @@ class PrototypePipeline:
             kwargs["resolved_spatial_ndim"] = resolved_spatial_ndim
             node.params["resolved_spatial_ndim"] = resolved_spatial_ndim
         _validate_positional_spatial_layout(node, primary_state, kwargs)
+        if node.operation_id == "extract_time_point":
+            axis = (
+                _metadata.explicit_time_axis_index(primary_state)
+                if isinstance(primary_state, ImageState)
+                else None
+            )
+            if axis is None:
+                raise ValueError(
+                    "Extract Time Point requires exactly one explicit time axis. "
+                    "Declare the T axis in Image Source or Reorder Axes."
+                )
+            kwargs["time_axis"] = axis
         if node.operation_id in {"skeletonize", "skeletonize_labels"} or (
             node.operation_id == "analyze_skeleton_per_label" and required == 1
         ):

@@ -294,6 +294,7 @@ from napari_vipp.core.metadata import (
     ImageState,
     MetadataRow,
     apply_axis_declaration,
+    explicit_time_axis_index,
     format_compact_metadata,
     image_state_from_array,
     metadata_history_items,
@@ -861,7 +862,10 @@ from napari_vipp.ui.workflow_tabs import (
 )
 from napari_vipp.ui.workflow_view import (
     capture_viewer_state,
+    clamp_layer_slice_point,
     fit_layer_view,
+    layer_scene_unit_factors,
+    layer_view_bounds,
     restore_viewer_state,
 )
 from napari_vipp.ui.workspace_window import show_workspace_window
@@ -25327,7 +25331,10 @@ class VippWidget(QWidget):
                         )
                     )
             self.parameter_form.addRow(spec.label, widget)
-            self._apply_parameter_tooltip(spec, widget)
+            if node.operation_id == "extract_time_point" and spec.name == "time_point":
+                self._sync_time_point_control(widget, visibility_context)
+            else:
+                self._apply_parameter_tooltip(spec, widget)
             self._parameter_widgets[spec.name] = widget
             rendered = True
         if node.operation_id == "calculate_weighted_image":
@@ -30132,6 +30139,8 @@ class VippWidget(QWidget):
             label = self.parameter_form.labelForField(widget)
             if isinstance(label, QLabel):
                 label.setText(spec.label)
+            if node.operation_id == "extract_time_point" and spec.name == "time_point":
+                self._sync_time_point_control(widget, visibility_context)
             if locked_split_channel:
                 continue
             # Refreshing bounds, labels, or visibility is presentation-only.
@@ -31134,6 +31143,22 @@ class VippWidget(QWidget):
             return self._axis_bounds(node_id, spec)
         if spec.name == "index":
             return self._slice_index_bounds(node_id, spec)
+        if (
+            node is not None
+            and node.operation_id == "extract_time_point"
+            and spec.name == "time_point"
+        ):
+            state = (
+                self.pipeline.input_state_for_node(node_id)
+                if context is None
+                else context.primary_input_state
+            )
+            count = self._time_point_count(state)
+            upper = max(count - 1, 0)
+            authored = node.params.get(spec.name, spec.default)
+            # A shorter source narrows the slider without replacing the saved
+            # frame selection in the editor or the workflow.
+            return ParameterBounds(0, upper, 1, 0, entry_maximum=max(upper, authored))
         if spec.name == "channel_axis":
             return self._channel_axis_bounds(node_id, spec, context=context)
         if (
@@ -34392,6 +34417,29 @@ class VippWidget(QWidget):
             return ParameterBounds(0, 0, 1, 0)
         axis = int(np.clip(int(node.params.get("axis", 0)), 0, arr.ndim - 1))
         return ParameterBounds(0, max(arr.shape[axis] - 1, 0), 1, 0)
+
+    @staticmethod
+    def _time_point_count(state: ImageState | None) -> int:
+        if isinstance(state, ImageState):
+            axis = explicit_time_axis_index(state)
+            if axis is not None:
+                return int(state.shape[axis])
+        return 0
+
+    def _sync_time_point_control(
+        self,
+        widget: ParameterControl,
+        context: ParameterVisibilityContext,
+    ) -> None:
+        count = self._time_point_count(context.primary_input_state)
+        widget.setEnabled(count > 0)
+        if count == 0:
+            tooltip = "Connect an image with one explicitly declared time (T) axis."
+        else:
+            tooltip = f"Select a time point from 0 to {count - 1}."
+            if not 0 <= widget.value() < count:
+                tooltip += " The saved time point is outside this input's range."
+        self._apply_parameter_tooltip(replace(widget.spec, tooltip=tooltip), widget)
 
     def _crop_bounds(self, node_id: str, spec) -> ParameterBounds:
         shape, state = self._crop_input_shape_and_state(node_id)
@@ -39847,6 +39895,19 @@ class VippWidget(QWidget):
         raw_axis = self._raw_axis_for_current_step_axis(step_axis)
         if raw_axis is None:
             return
+        context = self._viewer_dims_mapping_context()
+        if context is not None:
+            layer, _state, indices = context
+            coordinates = self._viewer_layer_data_point(layer, len(indices))
+            if coordinates is not None:
+                data_point, factors = coordinates
+                dims = self.viewer.dims
+                layer_axis = raw_axis - (len(dims.point) - len(indices))
+                if 0 <= layer_axis < len(data_point):
+                    data_point[layer_axis] = value
+                    world = float(layer.data_to_world(data_point)[layer_axis])
+                    dims.set_point(raw_axis, world * factors[layer_axis])
+                    return
         self._set_raw_current_step(raw_axis, int(value))
 
     def _set_vipp_current_step_axis(self, step_axis: int, value: int) -> None:
@@ -39866,8 +39927,10 @@ class VippWidget(QWidget):
             nsteps,
         )
 
-    def _viewer_dims_mapping_context(self) -> tuple[ImageState, Mapping] | None:
-        """Return metadata for the VIPP layer currently driving napari dims."""
+    def _viewer_dims_mapping_context(
+        self,
+    ) -> tuple[object, ImageState, tuple[int, ...]] | None:
+        """Find the VIPP image layer and its represented state axes."""
 
         active = self._active_viewer_layer()
         if active is not None and not self._layer_is_present(active):
@@ -39884,13 +39947,14 @@ class VippWidget(QWidget):
                 continue
             carried = metadata.get("vipp_image_state")
             state = ImageState.from_dict(carried) if isinstance(carried, dict) else None
-            if state is not None and state.axes:
-                return state, metadata
-            node_id = metadata.get("node_id")
-            output_port = int(metadata.get("output_port", 0) or 0)
-            state = self._node_output_state(node_id, output_port)
-            if state is not None and getattr(state, "axes", None):
-                return state, metadata
+            if state is None or not state.axes:
+                node_id = metadata.get("node_id")
+                output_port = int(metadata.get("output_port", 0) or 0)
+                state = self._node_output_state(node_id, output_port)
+            if isinstance(state, ImageState):
+                indices = _state_axis_indices_for_napari_layer(state, metadata)
+                if indices:
+                    return layer, state, indices
         return None
 
     def _raw_axis_for_current_step_axis(self, step_axis: int) -> int | None:
@@ -39900,22 +39964,13 @@ class VippWidget(QWidget):
         context = self._viewer_dims_mapping_context()
         if context is None:
             return int(step_axis)
-        state, metadata = context
-        axes = tuple(getattr(state, "axes", ()))
-        if not axes:
-            return int(step_axis)
-        display_axis_indices = _state_axis_indices_for_napari_layer(state, metadata)
-        if not display_axis_indices:
-            return int(step_axis)
-        offset = max(len(tuple(raw_step)) - len(display_axis_indices), 0)
+        _layer, state, display_axis_indices = context
+        offset = len(raw_step) - len(display_axis_indices)
         for display_position, state_axis_index in enumerate(display_axis_indices):
             raw_axis = offset + display_position
             if raw_axis < 0 or raw_axis >= len(raw_step):
                 continue
-            try:
-                source_axis = axes[state_axis_index].source_axis
-            except Exception:
-                source_axis = None
+            source_axis = state.axes[state_axis_index].source_axis
             if source_axis is None:
                 source_axis = state_axis_index
             if int(source_axis) == int(step_axis):
@@ -46415,12 +46470,49 @@ class VippWidget(QWidget):
         metadata: dict,
         role: str,
     ) -> None:
+        node_id = metadata.get("node_id")
+        node = self.pipeline.nodes.get(node_id)
+        previous_bounds = None
+        previous_displayed_bounds = None
+        if (
+            role == "inspect"
+            and node_id == self._selected_node_id
+            and node is not None
+            and node.operation_id == "input"
+            and self._pending_workflow_tab_view_restore is None
+        ):
+            previous_target = self._workflow_tab_view_target()
+            previous_bounds = layer_view_bounds(self.viewer, previous_target)
+            previous_displayed_bounds = layer_view_bounds(
+                self.viewer, previous_target, displayed_only=True
+            )
         # napari emits layer-list events synchronously.  A representation change
         # (for example scalar -> RGB) removes and then adds layers; treating that
         # transition as one owned mutation prevents a nested source rebind/run
         # from creating a second Inspect layer between those two operations.
         with self._suspend_viewer_layer_change_handling():
             self._set_or_add_generated_layer_now(name, data, metadata, role)
+        if previous_bounds is not None:
+            target = self._workflow_tab_view_target()
+            updated_bounds = layer_view_bounds(self.viewer, target)
+            if (
+                updated_bounds is not None
+                and getattr(target, "visible", False)
+                and not np.array_equal(previous_bounds, updated_bounds)
+            ):
+                updated_displayed_bounds = layer_view_bounds(
+                    self.viewer, target, displayed_only=True
+                )
+                # Fit the new field of view once it is present. Leave hand-set
+                # pan and zoom in place when only the slice extent changes.
+                with self._suspend_crop_presentation():
+                    if previous_displayed_bounds is not None and np.array_equal(
+                        previous_displayed_bounds, updated_displayed_bounds
+                    ):
+                        clamp_layer_slice_point(self.viewer, target)
+                    else:
+                        fit_layer_view(self.viewer, target)
+                self._on_dims_changed()
 
     def _set_or_add_generated_layer_now(
         self,
@@ -48513,13 +48605,28 @@ class VippWidget(QWidget):
         raw_step = self._raw_current_step()
         if raw_step is None:
             return None
-        return self._canonical_viewer_values(raw_step, fill_value=0)
+        context = self._viewer_dims_mapping_context()
+        if context is not None:
+            layer, state, indices = context
+            coordinates = self._viewer_layer_data_point(layer, len(indices))
+            if coordinates is not None:
+                data_point, _factors = coordinates
+                raw_step = tuple(
+                    int(np.clip(round(position), 0, max(state.shape[axis] - 1, 0)))
+                    for axis, position in zip(indices, data_point, strict=True)
+                )
+        return self._canonical_viewer_values(raw_step, context, fill_value=0)
 
     def _viewer_current_nsteps(self):
         raw_nsteps = self._viewer_nsteps()
         if raw_nsteps is None:
             return None
-        return self._canonical_viewer_values(raw_nsteps, fill_value=1)
+        context = self._viewer_dims_mapping_context()
+        if context is not None:
+            layer, state, indices = context
+            if self._viewer_layer_data_point(layer, len(indices)) is not None:
+                raw_nsteps = tuple(state.shape[index] for index in indices)
+        return self._canonical_viewer_values(raw_nsteps, context, fill_value=1)
 
     def _raw_current_step(self):
         try:
@@ -48527,23 +48634,42 @@ class VippWidget(QWidget):
         except Exception:
             return None
 
+    def _viewer_layer_data_point(self, layer, ndim: int):
+        """Convert the shared scene point to the selected layer's index grid."""
+        dims = self.viewer.dims
+        point = getattr(dims, "point", ())
+        if (
+            len(point) < ndim
+            or getattr(layer, "ndim", None) != ndim
+            or not callable(getattr(dims, "set_point", None))
+            or not callable(getattr(layer, "data_to_world", None))
+            or not callable(getattr(layer, "world_to_data", None))
+        ):
+            return None
+        factors = layer_scene_unit_factors(self.viewer, layer, ndim)
+        if factors is None:
+            return None
+        layer_point = np.asarray(point[-ndim:]) / factors
+        try:
+            data_point = np.asarray(layer.world_to_data(layer_point))
+        except (ArithmeticError, TypeError, ValueError):
+            return None
+        if data_point.shape != (ndim,) or not np.isfinite(data_point).all():
+            return None
+        return data_point, factors
+
     def _canonical_viewer_values(
         self,
         values: tuple,
+        context: tuple[object, ImageState, tuple[int, ...]] | None,
         *,
         fill_value: int,
     ) -> tuple:
-        context = self._viewer_dims_mapping_context()
         if context is None:
             return tuple(int(value) for value in values)
-        state, metadata = context
-        axes = tuple(getattr(state, "axes", ()))
-        if not axes:
-            return tuple(int(value) for value in values)
-        display_axis_indices = _state_axis_indices_for_napari_layer(state, metadata)
-        if not display_axis_indices:
-            return tuple(int(value) for value in values)
-        offset = max(len(values) - len(display_axis_indices), 0)
+        _layer, state, display_axis_indices = context
+        axes = state.axes
+        offset = len(values) - len(display_axis_indices)
         source_axes = [
             int(axis.source_axis)
             for axis in axes

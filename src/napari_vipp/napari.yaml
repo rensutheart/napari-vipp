@@ -6,17 +6,38 @@ contributions:
       title: VIPP Workflow
       python_name: napari_vipp._startup_widget:VippStartupWidget
     - id: napari-vipp.sample_data
-      title: VIPP synthetic microscopy samples
-      python_name: napari_vipp._sample_data:make_sample_data
+      title: VIPP synthetic 3D volume
+      python_name: napari_vipp._sample_data:make_volume_sample_data
     - id: napari-vipp.registration_sample_data
-      title: VIPP synthetic registration samples
-      python_name: napari_vipp._sample_data:make_registration_sample_data
+      title: VIPP registration – 3D rigid pair
+      python_name: napari_vipp._sample_data:open_registration_rigid_samples
+    - id: napari-vipp.registration_translation_sample_data
+      title: VIPP registration – 2D translation pair
+      python_name: napari_vipp._sample_data:open_registration_translation_samples
+    - id: napari-vipp.registration_drift_sample_data
+      title: VIPP registration – XYZ drift time series
+      python_name: napari_vipp._sample_data:open_registration_drift_series
+    - id: napari-vipp.registration_drift_labels_sample_data
+      title: VIPP registration – XYZ drift labels
+      python_name: napari_vipp._sample_data:open_registration_drift_labels
     - id: napari-vipp.tracking_sample_data
-      title: VIPP synthetic tracking samples
-      python_name: napari_vipp._sample_data:make_tracking_sample_data
+      title: VIPP tracking – 3D labels
+      python_name: napari_vipp._sample_data:open_tracking_labels
+    - id: napari-vipp.tracking_spots_sample_data
+      title: VIPP tracking – 2D spots
+      python_name: napari_vipp._sample_data:open_tracking_spots
     - id: napari-vipp.image_review_sample_data
-      title: VIPP synthetic image-review samples
-      python_name: napari_vipp._sample_data:make_image_review_sample_data
+      title: VIPP image review – 3D intensity and mask
+      python_name: napari_vipp._sample_data:open_review_volume
+    - id: napari-vipp.image_review_channels_sample_data
+      title: VIPP image review – 2D channels
+      python_name: napari_vipp._sample_data:open_review_channels
+    - id: napari-vipp.image_review_time_series_sample_data
+      title: VIPP image review – Time series
+      python_name: napari_vipp._sample_data:open_review_time_series
+    - id: napari-vipp.image_review_rgb_index_sample_data
+      title: VIPP image review – 3D RGB and index
+      python_name: napari_vipp._sample_data:open_review_rgb_index
     - id: napari-vipp.restoration_sample_data
       title: VIPP synthetic fluorescence restoration
       python_name: napari_vipp._sample_data:make_restoration_sample_data
@@ -26,16 +47,37 @@ contributions:
   sample_data:
     - command: napari-vipp.sample_data
       key: vipp_synthetic_volume
-      display_name: VIPP synthetic microscopy samples
+      display_name: VIPP synthetic 3D volume
     - command: napari-vipp.registration_sample_data
       key: vipp_synthetic_registration
-      display_name: VIPP synthetic registration samples
+      display_name: VIPP registration – 3D rigid pair
+    - command: napari-vipp.registration_translation_sample_data
+      key: vipp_synthetic_registration_translation
+      display_name: VIPP registration – 2D translation pair
+    - command: napari-vipp.registration_drift_sample_data
+      key: vipp_synthetic_registration_drift
+      display_name: VIPP registration – XYZ drift time series
+    - command: napari-vipp.registration_drift_labels_sample_data
+      key: vipp_synthetic_registration_drift_labels
+      display_name: VIPP registration – XYZ drift labels
     - command: napari-vipp.tracking_sample_data
       key: vipp_synthetic_tracking
-      display_name: VIPP synthetic tracking samples
+      display_name: VIPP tracking – 3D labels
+    - command: napari-vipp.tracking_spots_sample_data
+      key: vipp_synthetic_tracking_spots
+      display_name: VIPP tracking – 2D spots
     - command: napari-vipp.image_review_sample_data
       key: vipp_synthetic_image_review
-      display_name: VIPP synthetic image-review samples
+      display_name: VIPP image review – 3D intensity and mask
+    - command: napari-vipp.image_review_channels_sample_data
+      key: vipp_synthetic_image_review_channels
+      display_name: VIPP image review – 2D channels
+    - command: napari-vipp.image_review_time_series_sample_data
+      key: vipp_synthetic_image_review_time_series
+      display_name: VIPP image review – Time series
+    - command: napari-vipp.image_review_rgb_index_sample_data
+      key: vipp_synthetic_image_review_rgb_index
+      display_name: VIPP image review – 3D RGB and index
     - command: napari-vipp.restoration_sample_data
       key: vipp_synthetic_fluorescence_restoration
       display_name: VIPP synthetic fluorescence restoration

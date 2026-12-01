@@ -38,6 +38,7 @@ _NON_SCIENTIFIC_OVERRIDE_OPERATIONS = frozenset(
         "mip",
         "select_axis_slice",
         "extract_channel",
+        "extract_time_point",
         "split_channels",
         "composite_to_rgb",
         "skeleton_graph_overlay",
