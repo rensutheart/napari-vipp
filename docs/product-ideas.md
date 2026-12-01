@@ -14,6 +14,37 @@ roadmap adopts the immediately actionable SourceItem, per-sample parameter,
 volume-crop, and pyramid-preview outcomes while preserving the broader routing
 concept here for later review.
 
+## Feedback-Driven Microscopy Acquisition
+
+Use the result of a saved VIPP workflow to decide what the microscope captures
+next. The first prototype would acquire one survey image on ZEISS, segment it
+with VIPP, and use an explicit object-count threshold to decide whether to
+acquire a Z-stack at the same field. Verify both outcomes and record elapsed
+time from capture completion to the decision and to the next capture.
+
+### Integration paths
+
+| Software | First integration to evaluate |
+| --- | --- |
+| ZEISS ZEN Black | Evaluate EMBL's [MyPiC VBA macro](https://github.com/manerotoni/mypic), which has published applications on LSM 780/880 systems. Confirm the microscope model, ZEN Black version, and VBA macro access. Evaluate a Windows adapter that reads completed image files and returns the VIPP decision through the [MyPiC feedback interface](https://github.com/manerotoni/mypic/wiki/AdaptiveFeedback). Configure the Z-stack in MyPiC as a triggerable acquisition and verify the handoff on the lab system. |
+| ZEISS ZEN Blue | Use the [ZEN API](https://github.com/zeiss-microscopy/OAD/blob/master/ZEN-API/README.md) (ZEN 3.11 or later) and its [Python streaming example](https://github.com/zeiss-microscopy/OAD/blob/master/ZEN-API/python_examples/zenapi_streaming.py). Verify the installed version, API access, and Z-stack controls on the lab instrument. Evaluate [Experiment Feedback](https://knowledge.zeiss.com/rms/en/zen/toolkits-modules/acquisition-toolkits/experiment-feedback) when decisions need to modify a running experiment. |
+| Evident FLUOVIEW FV5000 | The lab instrument is an FV5000. Evident lists [cellSens FV acquisition software](https://evidentscientific.com/en/downloads?language=English) for both FV5000 and FV4000, and the [FV4000 manual](https://adobeassets.evidentscientific.com/content/dam/mis/fv4000/manuals/AM5235_02_FV4000-BX_OpeMainte_E.pdf#page=24) names the `FV40S-RMTDK` Remote Development Kit. Confirm with Evident or Wirsam whether the kit is supported and licensed on the lab's FV5000 and installed build. Request the command reference and verify that it can launch a saved scan or Z-stack, detect completion, and locate the saved image. The [EMBL AutoMicTools integration](https://smartmicroscopy.github.io/implementations/academic/embl.html) is a reference for FV3000/FV4000. Until FV5000 control is verified, test completed-file ingestion with operator-directed recapture. |
+| Nikon NIS-Elements | Evaluate [JOBS and GA3 Python](https://smartmicroscopy.github.io/implementations/industry/nikon.html) for decisions within an experiment and [NIS.API](https://www.microscope.healthcare.nikon.com/en_EU/products/software/nis-elements/nis-api) for externally launched acquisitions. Confirm the installed versions and licensed modules when a system is available. |
+
+### Prototype design and acceptance
+
+- Run the saved workflow through the [existing headless executor](architecture.md)
+  with calibrated source payloads. Keep acquisition sequencing and device commands
+  in a vendor adapter outside the scientific graph.
+- Record the capture identity, axes and calibration, workflow revision, measured
+  value, decision threshold, requested settings, and the applied settings or
+  command outcome. Preserve the input and decision record for offline replay.
+- Start development on a dedicated prototype branch. Verify both decision paths
+  with a replay or simulated adapter, then repeat them on the ZEISS instrument.
+  Check that incomplete acquisitions, failed or timed-out analysis, and
+  cancellation suppress further capture. Record which commands and settings were
+  confirmed on the instrument before extending the adapter to another vendor.
+
 ## Conditional Batch Routing And Convergence
 
 ### User need

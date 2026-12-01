@@ -48,9 +48,8 @@ up the core release.
 
 ## Fit with the existing roadmap
 
-The [active roadmap](planning.md) assigns this work to 0.16. The
-[node roadmap](node-roadmap.md) retains transforms as a prerequisite for
-registration and uses table-first detection for the template workflow. Existing
+The [active roadmap](planning.md) assigns this work to 0.16. This design uses
+reusable transforms for registration and table-first template detection. Existing
 correctness, source, memory, and reproducibility gates still apply; assigning a
 release theme does not claim that the implementation is ready.
 

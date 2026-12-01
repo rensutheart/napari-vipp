@@ -14,6 +14,12 @@ early tester feedback from Tom Naber on
 
 ## Product Direction
 
+[Feedback-driven microscopy acquisition](product-ideas.md#feedback-driven-microscopy-acquisition)
+is a proposed research prototype. It would use a saved VIPP workflow to guide
+the next microscope capture. First confirm the lab's ZEISS model and whether
+it runs ZEN Black or Blue. Evident and Nikon are follow-up targets. The
+prototype has no assigned release.
+
 Approved 2026-10-24 follow-up adds true changed-package in-place updates;
 Automatic may prefer an authenticated older managed installation without a
 mandatory preliminary copy. Require no-copy first-use startup exclusion,
@@ -1315,6 +1321,34 @@ context and omissions survive save/reopen and relevant exports. A selected
 calculation that lacks an essential input must still explain that specific
 problem without demanding unrelated study documentation.
 
+## Proposed execution interoperability with Nextflow
+
+Prototype an optional Nextflow wrapper for a saved VIPP workflow. Author and
+inspect the graph in VIPP, then use its version-matched headless Python export
+to execute one complete graph per independent sample. Use a small segmentation
+and measurement example with a pinned CPU environment. A sample can be one
+stack or an explicitly paired set of inputs, such as a light/electron microscopy
+pair. Bind inputs by stable sample ID and declare masks or labels, measurement
+tables, and VIPP provenance as task outputs. Keep Nextflow's task trace beside
+VIPP's scientific execution record.
+
+Compare the wrapper's outputs with VIPP Batch on the same fixtures. Verify
+that resuming after interruption reuses completed tasks and that changing one
+sample invalidates its task and any dependent summaries. Qualify one Linux
+local run first. Add a Slurm profile and assess GPU scheduling if a real
+cluster workload needs them. Keep each VIPP graph in one task so it can retain
+intermediate arrays and eligible GPU stages within its own executor.
+
+VIPP Batch remains the built-in route for workstation runs. Nextflow is an
+optional external runner for scheduling independent samples across workers and
+combining VIPP with other command-line tools. Each task still needs enough
+memory for its sample. If the example proves useful, package it for WorkflowHub
+alongside the editable VIPP graph. The pilot has no assigned release.
+
+- [Nextflow task execution](https://docs.seqera.io/nextflow/executor)
+- [Nextflow caching and resume](https://docs.seqera.io/nextflow/cache-and-resume)
+- [WorkflowHub registration](https://about.workflowhub.eu/docs/registering_workflows/adding-files/)
+
 ## Future Direction: AI-Assisted Nodes And Workflows
 
 The [staged proposal](ai-assisted-authoring-plan.md) records the 2026-09-10
@@ -1412,8 +1446,7 @@ A beta candidate should have:
   admission and cross-surface execution contracts.
 - [desktop-startup-and-installer-plan.md](desktop-startup-and-installer-plan.md):
   installer and launcher architecture.
-- [node-roadmap.md](node-roadmap.md): implemented operations and candidate node
-  families.
+- [Node roadmap](node-roadmap.md) lists future nodes in implementation order.
 - [research-and-publication.md](research-and-publication.md) and validation
   reports: evidence boundaries and publication-facing results.
 

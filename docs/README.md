@@ -137,7 +137,7 @@ only in vipp-mkdocs. This directory is for contributors and coding agents.
   library choices, installation UX, and release gates.
 - [App improvements plan](app-improvements-plan.md) records the completed UI,
   graph-feedback, and RL-TV safety work packages.
-- [Node roadmap](node-roadmap.md) tracks current capability gaps by node family.
+- [Node roadmap](node-roadmap.md) lists future nodes in implementation order.
 - [MitoMorph feature parity](mitomorph-feature-parity.md) tracks remaining
   measurement goals.
 - [Durable GPU execution](durable-gpu-execution.md) records the current public
@@ -193,4 +193,5 @@ override the current planning documents above.
   thinning and graph conventions, optional skeleton input, calibration,
   empty/fragment accounting, resource boundaries and regression evidence.
 - [Colocalization and RACC](colocalization-racc-plan.md)
-- [Historical node-roadmap discussion](node-roadmap-history.md)
+- [Node roadmap history](node-roadmap-history.md) preserves earlier priorities
+  and capability inventories.

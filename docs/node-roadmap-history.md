@@ -1,13 +1,23 @@
 # Bioimage Node Roadmap Historical Snapshot
 
-This file preserves the longer node-roadmap discussion that was replaced on
-2026-07-08 by the current concise roadmap in
-[node-roadmap.md](node-roadmap.md). It is useful historical context, but it is
-not the active planning source.
+Use the [active node roadmap](node-roadmap.md) for implementation order.
 
-Status: archived historical snapshot; not a current planning source
+## Roadmap through 0.16.0a11
 
-Last reviewed: 2026-07-10
+The [archived roadmap at v0.16.0a10](https://github.com/rensutheart/napari-vipp/blob/v0.16.0a10/docs/node-roadmap.md)
+preserves the node-family inventory, platform foundations, palette ideas,
+candidate algorithms, and example workflows retired from active planning on
+2026-12-01. Its status labels reflect when those sections were written.
+Use the [changelog](../CHANGELOG.md) for delivery history and the
+[implementation records](README.md#implementation-records) for contracts and
+evidence. These cover descriptive statistics and plots, seeded segmentation,
+registration, template matching, peak detection, basic tracking, and mesh
+workflows.
+
+## July 2026 snapshot
+
+The longer original discussion below was replaced on 2026-07-08. It reflects
+the planning state at that time.
 
 This document prioritizes future VIPP nodes for bioimage analysis. It is not a
 commitment to reproduce every function in OpenCV, scikit-image, or SciPy.
