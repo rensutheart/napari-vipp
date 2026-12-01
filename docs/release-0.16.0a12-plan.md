@@ -23,6 +23,9 @@ This non-AI iterative alpha covers the union since public v0.16.0a11 at
   calibration/channels, source ownership and history. Reject absent/ambiguous T,
   boolean/noninteger and out-of-range indices. Verify save/reopen and batch/export
   parity, plus existing Select Axis Slice, channel and reorder compatibility.
+- Keep the exhaustive inspector showcase exhaustive: add a real time-point
+  extraction branch and preserve its legacy axis-slice branch. Qualify generator,
+  packaged/root/manual copies and the complete registered-operation inventory.
 - Run focused tests, Ruff and manifest checks in a new private environment.
   Exercise the changed native viewer journey with GPU available and check the
   reported CuPy FFT-cache cleanup exception on clean supported dependencies.
@@ -36,6 +39,10 @@ This non-AI iterative alpha covers the union since public v0.16.0a11 at
 
 ## Carry-forward boundaries
 
+The union also inherits development-roadmap, interoperability, optional
+Nextflow and adaptive-acquisition planning already on main. These are documents,
+not new a12 runtime capabilities, dependencies or AI application features.
+
 Review unchanged GPU provider kernels, admission/dispatch/cleanup machinery,
 workflow/batch/manifest schemas, dependency and build pins, installer engines,
 recipes, launcher hooks and publication workflows against a11. Carry their
@@ -43,15 +50,15 @@ bounded prior behavior only. Shared axes/metadata and package manifest contents
 are changed and explicitly require new checks; this is not catalogue-wide GPU
 or biological validation. No host installation or installer lifecycle replay.
 
-## Stop boundary and later publication gates
+## Authorization and publication gates
 
-The current request authorizes fresh clones, release preparation, branch pushes,
-one app PR and one manual PR, and checks. STOP before merging, tagging, publishing
-or deploying; report exact heads, CI, focused/native results and blockers.
+The preparation request stopped at unmerged app and manual PRs. Publication
+requires separate explicit authorization and every applicable gate below.
+Use one app PR and one manual PR, preserving the original bundle histories.
 Preserve all existing checkouts, branches, user sessions/data and installed/shared
 environments. Do not mutate global PATH, GPU registration or OS/security settings.
 
-After separate authorization, normal history-preserving merges need exact clean
+Normal history-preserving merges need exact clean
 final-main CI. Tag only that passing source immutably. Fresh exact-tag original
 Python/Windows/macOS assets need version/source/content/hash and reproducibility
 audits before any public action. Audit the GitHub draft, verify actual public

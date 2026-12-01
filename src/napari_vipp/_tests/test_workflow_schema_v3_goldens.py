@@ -26,8 +26,9 @@ EXAMPLE_WORKFLOW_SCIENTIFIC_HASHES = {
     # reversing those identities reproduces the preceding goldens exactly.
     # The independent ImageJ Gaussian branch is stripped and pinned below;
     # every earlier scientific node, parameter and edge remains unchanged.
+    # The parallel Extract Time Point branch is stripped and pinned first.
     "exhaustive-inspector-showcase.json": (
-        "ac43f4fd8333102af760d20a8056237e20413a5ce589ac22bdae2224d613bc42"
+        "b0b01ae9b3743b9e42526b2a3ec01e3bf24ea14b4f97169cbf30713fe084cb75"
     ),
     # This regenerated a2 example omits no-op threshold/rescale defaults, as
     # pre-a2 documents already did; authored values are unchanged.
@@ -566,10 +567,51 @@ def _without_showcase_registration_lane(document: dict[str, Any]) -> dict[str, A
     return document
 
 
-def _without_showcase_imagej_gaussian_branch(
+def _without_showcase_time_point_branch(
     document: dict[str, Any],
 ) -> dict[str, Any]:
     document = deepcopy(document)
+    identifier = "extract_time_point_1"
+    (added_node,) = [node for node in document["nodes"] if node["id"] == identifier]
+    assert added_node == {
+        "id": identifier,
+        "operation_id": "extract_time_point",
+        "params": {"time_point": 2},
+    }
+    added_edges = [
+        edge for edge in document["connections"]
+        if identifier in (edge["source"], edge["target"])
+    ]
+    assert added_edges == [
+        {
+            "source": "crop_stack_1",
+            "target": identifier,
+            "target_port": 0,
+            "source_port": 0,
+        }
+    ]
+    assert not any(tunnel["source"] == identifier for tunnel in document["tunnels"])
+    document["nodes"].remove(added_node)
+    document["connections"].remove(added_edges[0])
+    document["positions"].pop(identifier)
+    return document
+
+
+def test_showcase_time_extraction_preserves_complete_prior_analysis():
+    document = _without_showcase_time_point_branch(
+        _load_example("exhaustive-inspector-showcase.json")
+    )
+    historical_hash = "ac43f4fd8333102af760d20a8056237e20413a5ce589ac22bdae2224d613bc42"
+    assert scientific_workflow_hash(document) == historical_hash
+    assert (
+        scientific_workflow_hash(_restore_and_reserialize(document)) == historical_hash
+    )
+
+
+def _without_showcase_imagej_gaussian_branch(
+    document: dict[str, Any],
+) -> dict[str, Any]:
+    document = _without_showcase_time_point_branch(document)
     identifier = "imagej_gaussian_blur_1"
     (added_node,) = [node for node in document["nodes"] if node["id"] == identifier]
     assert added_node == {

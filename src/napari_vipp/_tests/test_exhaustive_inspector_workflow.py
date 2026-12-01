@@ -214,6 +214,47 @@ def test_exhaustive_inspector_showcase_includes_binary_colocalization_mask():
     assert "not counts of the original organelles" in explanation["text"]
 
 
+def test_showcase_time_extraction_matches_existing_exact_axis_selection():
+    from napari_vipp._sample_data import make_sample_data
+
+    graph = workflow_snapshot_from_document(_showcase_document()).graph.to_pipeline()
+    node_ids = {
+        "input", "crop_stack_1", "select_axis_slice_1", "extract_time_point_1",
+    }
+    branch = PrototypePipeline()
+    branch.restore_graph(
+        [node for node in graph.nodes.values() if node.id in node_ids],
+        [edge for edge in graph.connections
+         if edge.source_id in node_ids and edge.target_id in node_ids],
+    )
+    assert branch.nodes["extract_time_point_1"].params == {"time_point": 2}
+    assert {
+        (edge.source_id, edge.target_id)
+        for edge in branch.connections
+        if edge.target_id == "extract_time_point_1"
+    } == {("crop_stack_1", "extract_time_point_1")}
+    image, kwargs, _kind = next(
+        sample for sample in make_sample_data()
+        if sample[1]["name"] == branch.nodes["input"].params["sample_name"]
+    )
+    before = image.copy()
+    image.setflags(write=False)
+    sources = {"input": SourcePayload(image, kwargs["metadata"], kwargs["name"])}
+    branch.preflight_axis_contract(sources)
+    outputs = branch.run(None, source_payloads=sources)
+    extracted = outputs["extract_time_point_1"]
+    np.testing.assert_array_equal(extracted, outputs["crop_stack_1"][2])
+    np.testing.assert_array_equal(extracted, outputs["select_axis_slice_1"])
+    assert extracted.dtype == image.dtype
+    assert not np.shares_memory(extracted, outputs["crop_stack_1"])
+    assert branch.output_states["extract_time_point_1"].axis_order == "CZYX"
+    assert branch.output_states["extract_time_point_1"].axes == (
+        branch.output_states["select_axis_slice_1"].axes
+    )
+    np.testing.assert_array_equal(image, before)
+    assert not image.flags.writeable
+
+
 def test_exhaustive_inspector_showcase_uses_tunnels_selectively():
     snapshot = workflow_snapshot_from_document(_showcase_document())
     pipeline = snapshot.graph.to_pipeline()
@@ -257,7 +298,7 @@ def test_exhaustive_inspector_showcase_uses_tunnels_selectively():
         }
     )
     assert sum(tunnel_counts.values()) == 75
-    assert sum(not connection.tunnel_name for connection in pipeline.connections) == 124
+    assert sum(not connection.tunnel_name for connection in pipeline.connections) == 125
 
     for connection in pipeline.connections:
         if not connection.tunnel_name:

@@ -14,7 +14,10 @@ native calibrated-viewer journey, clean supported GPU-viewer cleanup, manifest
 and package-content checks, candidate CI and companion-manual checks/review.
 Exact final-main CI, immutable tag and original installer/Python artifact audits,
 public-byte verification and manual deployment remain future authorized gates.
-Preparation stops at unmerged app/manual PRs; no publish workflow is dispatched.
+Publication requires explicit authorization after preparation and passing gates.
+The exhaustive inspector showcase includes the new operation; require generator,
+resource-copy and registered-operation inventory coverage. Inherited roadmap,
+interoperability, Nextflow and acquisition plans add no a12 runtime capability.
 GPU providers, schemas, dependencies and installer engines are unchanged; carry
 only their reviewed boundaries, not the newly changed axes/metadata journeys.
 ALL AI remains excluded for 0.17.

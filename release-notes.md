@@ -21,6 +21,7 @@ VIPP 0.16.0a12 improves calibrated image navigation and adds explicit time-point
 - Keep the selected frame's values and data type exactly, including masks and large label IDs, without changing the source.
 - Drop only T while retaining the remaining axis calibration, channel metadata and selected-time history.
 - Use the operation in saved workflows, batch processing and exported Python.
+- Explore the new time-point branch in the exhaustive inspector showcase alongside the existing Select Axis Slice branch.
 - Receive clear errors for missing or ambiguous time axes, noninteger selections and indices outside the available time points.
 
 ## Scientific and release boundaries

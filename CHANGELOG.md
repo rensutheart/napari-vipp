@@ -6,6 +6,8 @@
 
 - Add **Extract Time Point** to select a frame by its zero-based index on a
   declared time axis. The output keeps the remaining axes and their calibration.
+- Include time-point extraction in the exhaustive inspector example while
+  retaining its existing axis-slice compatibility branch.
 
 - Open the synthetic 3D volume on its calibrated grid from napari's sample
   menu, so it starts centered with a single Z slider and browses one slice
