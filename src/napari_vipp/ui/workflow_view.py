@@ -293,10 +293,29 @@ def _scene_bounds(viewer, layer, bounds):
     return converted if np.isfinite(converted).all() else None
 
 
-def layer_view_bounds(viewer, layer, *, pixel_edges=True):
+def layer_view_bounds(viewer, layer, *, pixel_edges=True, displayed_only=False):
     """Return copied layer bounds in the shared scene's coordinates."""
     bounds = _layer_bounds(layer, pixel_edges=pixel_edges)
-    return _scene_bounds(viewer, layer, bounds) if bounds is not None else None
+    bounds = _scene_bounds(viewer, layer, bounds) if bounds is not None else None
+    if bounds is None or not displayed_only:
+        return bounds
+    dims = _get(viewer, "dims")
+    ndim, layer_ndim = _ndim(dims), bounds.shape[1]
+    mode = _get(dims, "ndisplay", 2)
+    mode = mode if mode in (2, 3) else 2
+    order = _order(dims) or tuple(range(ndim))
+    offset = ndim - layer_ndim
+    displayed = tuple(axis - offset for axis in order[-mode:])
+    if (
+        not ndim
+        or layer_ndim > ndim
+        or len(displayed) != mode
+        or any(not 0 <= axis < layer_ndim for axis in displayed)
+    ):
+        # Let the fitter adapt an incompatible rank/order rather than treating
+        # an absent displayed dimension as an unchanged field of view.
+        return None
+    return bounds[:, displayed]
 
 
 def clamp_layer_slice_point(viewer, layer):

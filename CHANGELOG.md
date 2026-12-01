@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.16.0a12 - 2026-12-01
+
 - Add **Extract Time Point** to select a frame by its zero-based index on a
   declared time axis. The output keeps the remaining axes and their calibration.
 
@@ -13,6 +15,9 @@
   slices. Group the registration, tracking, and image-review menu samples by
   compatible grids, and fit newly bound image sources when their field of view
   changes.
+- Compare the actual displayed dimensions when refitting replaced sources,
+  including 3D views and non-default 2D orientations. Preserve hand-set framing
+  when only an undisplayed slice extent changes.
 
 ## 0.16.0a11 - 2026-11-28
 

@@ -904,6 +904,34 @@ def test_run_batch_writes_output_and_complete_provenance_manifest(tmp_path):
     assert len(list(item_records_dir.glob("*.json"))) == 1
 
 
+def test_extract_time_point_batch_replays_saved_frame_exactly(tmp_path):
+    inputs = tmp_path / "inputs"
+    inputs.mkdir()
+    source = np.arange(3 * 4 * 5 * 6, dtype=np.uint16).reshape(3, 4, 5, 6)
+    tifffile.imwrite(
+        inputs / "time-series.tif", source, photometric="minisblack",
+        metadata={"axes": "ZTYX"},
+    )
+    pipeline = PrototypePipeline()
+    pipeline.reset_empty_graph()
+    extract = pipeline.add_node("extract_time_point")
+    pipeline.set_param(extract.id, "time_point", 2)
+    assert pipeline.connect("input", extract.id).success
+    output = pipeline.add_node("batch_output")
+    pipeline.set_param(output.id, "format", "npy")
+    assert pipeline.connect(extract.id, output.id).success
+    workflow = serialize_workflow(pipeline)
+    config = _batch_config(workflow, inputs, tmp_path / "outputs", (output.id,))
+    config = replace(config, sources=(replace(config.sources[0], pattern="*.tif"),))
+    result = run_batch(workflow, config)
+    assert result.summary["completed"] == 1
+    assert not result.has_failures
+    assert len(result.saved_paths) == 1
+    actual = np.load(result.saved_paths[0])
+    np.testing.assert_array_equal(actual, source[:, 2])
+    assert actual.dtype == source.dtype
+
+
 def test_qyx_scientific_preflight_stops_before_any_batch_artifact(
     tmp_path,
     monkeypatch,

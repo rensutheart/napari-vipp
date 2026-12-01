@@ -2,6 +2,23 @@
 
 Last reviewed: 2026-11-19
 
+## 0.16.0a12 qualification declaration
+
+The [a12 release plan](release-0.16.0a12-plan.md) covers the complete delta
+since public a11 at `080af4acfb3eaa59bf17865e919eca0f393662f4`: calibrated
+sample-menu grids and linked sliders, displayed-field-of-view source framing,
+and Extract Time Point through execution, metadata, preflight and batch/export.
+This is a requirements declaration, not completed qualification or publication.
+Require focused shared-axis/workflow/round-trip/batch/export tests, an isolated
+native calibrated-viewer journey, clean supported GPU-viewer cleanup, manifest
+and package-content checks, candidate CI and companion-manual checks/review.
+Exact final-main CI, immutable tag and original installer/Python artifact audits,
+public-byte verification and manual deployment remain future authorized gates.
+Preparation stops at unmerged app/manual PRs; no publish workflow is dispatched.
+GPU providers, schemas, dependencies and installer engines are unchanged; carry
+only their reviewed boundaries, not the newly changed axes/metadata journeys.
+ALL AI remains excluded for 0.17.
+
 ## 0.16.0a11 qualification declaration
 
 The [a11 release plan](release-0.16.0a11-plan.md) declares the complete delta

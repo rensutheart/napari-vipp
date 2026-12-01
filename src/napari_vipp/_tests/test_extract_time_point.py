@@ -15,6 +15,7 @@ from napari_vipp.core.metadata import (
 )
 from napari_vipp.core.operations import extract_time_point
 from napari_vipp.core.pipeline import PrototypePipeline, SourcePayload
+from napari_vipp.core.workflow import load_workflow, save_workflow
 
 
 def _workflow(time_point):
@@ -61,6 +62,30 @@ def test_extract_time_point_keeps_nonleading_axes_calibration_and_export_parity(
     np.testing.assert_array_equal(results[node_id], output)
     assert results.image_states[node_id].axes == state.axes
     assert results.image_states[node_id].history == state.history
+
+
+def test_extract_time_point_saved_nonleading_time_reopens_exactly(tmp_path):
+    data = np.arange(3 * 4 * 5 * 6, dtype=np.int16).reshape(3, 4, 5, 6)
+    source = image_state_from_array(
+        data,
+        axes=(
+            AxisMetadata("z", "space", "micrometer", 1.8, 5.0),
+            AxisMetadata("t", "time", "second", 2.0, 6.0),
+            AxisMetadata("y", "space", "micrometer", 0.2, -2.0),
+            AxisMetadata("x", "space", "micrometer", 0.3, 4.0),
+        ),
+    )
+    pipeline, node_id = _workflow(2)
+    path = save_workflow(tmp_path / "time-point.vipp.json", pipeline)
+    saved = load_workflow(path)
+    restored = PrototypePipeline()
+    restored.restore_graph(saved["nodes"], saved["connections"], saved["output_tunnels"])
+    metadata = {"vipp_image_state": source.to_dict()}
+    output = restored.run(data, input_metadata=metadata)[node_id]
+    np.testing.assert_array_equal(output, data[:, 2])
+    assert output.dtype == data.dtype
+    assert restored.output_states[node_id].axes == source.axes[:1] + source.axes[2:]
+    assert restored.output_states[node_id].history[-1].endswith("2 (10 second)")
 
 
 @pytest.mark.parametrize(

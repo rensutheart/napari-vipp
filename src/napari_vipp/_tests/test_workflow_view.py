@@ -74,6 +74,71 @@ def test_replacing_image_source_updates_view_bounds(qtbot, monkeypatch, tmp_path
     assert other in viewer.layers and not other.visible
 
 
+@pytest.mark.parametrize(
+    ("ndisplay", "order", "replacement_shape", "expected_center"),
+    [
+        (3, (0, 1, 2, 3), (6, 18, 20), (2.5, 8.5, 9.5)),
+        (2, (0, 3, 1, 2), (6, 18, 20), (0, 2.5, 8.5)),
+        (2, (0, 3, 1, 2), (12, 18, 9), None),
+    ],
+    ids=("3d-z-extent", "2d-displayed-z-extent", "2d-hidden-x-extent"),
+)
+def test_replacing_source_compares_actual_displayed_bounds(
+    qtbot, monkeypatch, tmp_path, ndisplay, order, replacement_shape, expected_center
+):
+    from tifffile import imwrite
+
+    from napari_vipp._widget import VippWidget
+
+    viewer = ViewerModel()
+    viewer.add_image(
+        np.zeros((3, 24, 64, 64), dtype=np.uint8), rgb=False, visible=False
+    )
+    widget = VippWidget(viewer, defer_initial_run=True)
+    qtbot.addWidget(widget)
+    monkeypatch.setattr(
+        widget, "_should_run_pipeline_in_background", lambda *args, **kwargs: False
+    )
+    widget.graph_view.select_node("input")
+
+    def open_source(name, shape, value):
+        path = tmp_path / f"{name}.ome.tif"
+        imwrite(
+            path,
+            np.full(shape, value, dtype=np.uint8),
+            photometric="minisblack",
+            metadata={"axes": "ZYX"},
+        )
+        assert widget._open_image_path_on_source_node(
+            widget.pipeline.nodes["input"], str(path)
+        )
+        qtbot.waitUntil(
+            lambda: "VIPP Inspect" in viewer.layers
+            and viewer.layers["VIPP Inspect"].data[0, 0, 0] == value,
+            timeout=10_000,
+        )
+
+    open_source("original", (12, 18, 20), 1)
+    viewer.dims.ndisplay = ndisplay
+    viewer.dims.order = order
+    viewer.dims.set_point(3, 20)
+    camera = viewer_camera(viewer)
+    camera.center, camera.zoom = (0, 6, 7), 2.5
+
+    open_source("replacement", replacement_shape, 2)
+
+    assert viewer.dims.ndisplay == ndisplay
+    assert tuple(viewer.dims.order) == order
+    if expected_center is None:
+        assert camera.center == (0, 6, 7)
+        assert camera.zoom == 2.5
+        assert viewer.dims.point[3] == 8
+    else:
+        assert camera.center == pytest.approx(expected_center)
+        assert camera.zoom > 2.5
+    viewer.layers.clear()
+
+
 def _fake_viewer(ndim=3):
     dims = SimpleNamespace(
         ndim=ndim,

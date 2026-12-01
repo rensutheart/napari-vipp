@@ -46473,6 +46473,7 @@ class VippWidget(QWidget):
         node_id = metadata.get("node_id")
         node = self.pipeline.nodes.get(node_id)
         previous_bounds = None
+        previous_displayed_bounds = None
         if (
             role == "inspect"
             and node_id == self._selected_node_id
@@ -46480,8 +46481,10 @@ class VippWidget(QWidget):
             and node.operation_id == "input"
             and self._pending_workflow_tab_view_restore is None
         ):
-            previous_bounds = layer_view_bounds(
-                self.viewer, self._workflow_tab_view_target()
+            previous_target = self._workflow_tab_view_target()
+            previous_bounds = layer_view_bounds(self.viewer, previous_target)
+            previous_displayed_bounds = layer_view_bounds(
+                self.viewer, previous_target, displayed_only=True
             )
         # napari emits layer-list events synchronously.  A representation change
         # (for example scalar -> RGB) removes and then adds layers; treating that
@@ -46497,10 +46500,15 @@ class VippWidget(QWidget):
                 and getattr(target, "visible", False)
                 and not np.array_equal(previous_bounds, updated_bounds)
             ):
+                updated_displayed_bounds = layer_view_bounds(
+                    self.viewer, target, displayed_only=True
+                )
                 # Fit the new field of view once it is present. Leave hand-set
                 # pan and zoom in place when only the slice extent changes.
                 with self._suspend_crop_presentation():
-                    if np.array_equal(previous_bounds[:, -2:], updated_bounds[:, -2:]):
+                    if previous_displayed_bounds is not None and np.array_equal(
+                        previous_displayed_bounds, updated_displayed_bounds
+                    ):
                         clamp_layer_slice_point(self.viewer, target)
                     else:
                         fit_layer_view(self.viewer, target)

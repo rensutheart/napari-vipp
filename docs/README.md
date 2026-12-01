@@ -8,6 +8,8 @@ only in vipp-mkdocs. This directory is for contributors and coding agents.
 
 ## Start here
 
+- [0.16.0a12 release plan](release-0.16.0a12-plan.md): calibrated sample
+  navigation, Extract Time Point and changed-journey qualification.
 - [0.16.0a11 release plan](release-0.16.0a11-plan.md): synthetic restoration
   example scope, changed-domain gates and bounded carry-forward.
 
