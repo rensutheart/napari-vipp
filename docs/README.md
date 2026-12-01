@@ -85,6 +85,9 @@ only in vipp-mkdocs. This directory is for contributors and coding agents.
 
 ## Current Planning
 
+- [VIPP training notes](vipp-training-notes.md) record the workshop exercise and
+  companion plugins for instructors.
+
 - [Apple GPU functionality proposal](apple-gpu-functionality-proposal.md):
   selected existing nodes, existing-library candidates, staged feasibility,
   scientific admission and real-Mac performance evidence; proposed only.
