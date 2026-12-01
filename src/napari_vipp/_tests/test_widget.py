@@ -9272,6 +9272,7 @@ def test_image_data_category_groups_source_axis_and_channel_nodes(qtbot):
     assert _palette_child_by_text(source_output, "Batch Output")
     assert _palette_child_by_text(axes_regions, "Crop Stack")
     assert _palette_child_by_text(axes_regions, "Select Axis Slice")
+    assert _palette_child_by_text(axes_regions, "Extract Time Point")
     assert _palette_child_by_text(axes_regions, "Split Axis")
     assert _palette_child_by_text(axes_regions, "Reorder Axes")
     assert _palette_child_by_text(axes_regions, "Set Microscope Metadata")
@@ -15974,6 +15975,58 @@ def test_combine_channels_colour_change_refreshes_thumbnail_palette(
     widget._on_channel_color_changed(1, "Cyan")
 
     assert ["Red", "Cyan"] in calls
+
+
+def test_extract_time_point_inspector_tracks_time_axis_and_keeps_saved_value(
+    qtbot,
+    monkeypatch,
+):
+    data = np.arange(3 * 5 * 4 * 6, dtype=np.uint16).reshape(3, 5, 4, 6)
+    viewer = _Viewer(data, metadata={"axes": "ZTYX"})
+    viewer.add_image(data[:, :2], name="short series", metadata={"axes": "ZTYX"})
+    viewer.add_image(data[:, 0], name="single volume", metadata={"axes": "ZYX"})
+    widget = VippWidget(viewer)
+    qtbot.addWidget(widget)
+    monkeypatch.setattr(
+        widget, "_should_run_pipeline_in_background", lambda *args, **kwargs: False
+    )
+
+    node = widget.add_node_from_palette("extract_time_point")
+    widget._connect_nodes("input", node.id)
+    widget.run_pipeline(force_sync=True)
+    widget.graph_view.select_node(node.id)
+
+    control = widget._parameter_widgets["time_point"]
+    assert control.isEnabled()
+    assert (control.slider.minimum(), control.slider.maximum()) == (0, 4)
+    assert "0 to 4" in control.toolTip()
+
+    control.value_box.setValue(4)
+    widget.run_pipeline(force_sync=True)
+    np.testing.assert_array_equal(widget.pipeline.outputs[node.id], data[:, 4])
+
+    def select_source(name):
+        widget.graph_view.select_node("input")
+        widget._parameter_widgets["image_source"].layer_combo.setCurrentText(name)
+        widget.run_pipeline(force_sync=True)
+        widget.graph_view.select_node(node.id)
+
+    select_source("short series")
+    control = widget._parameter_widgets["time_point"]
+    assert control.slider.maximum() == 1
+    assert control.value() == node.params["time_point"] == 4
+    assert "outside this input's range" in control.toolTip()
+    assert widget.pipeline.outputs.get(node.id) is None
+
+    control.value_box.setValue(1)
+    widget.run_pipeline(force_sync=True)
+    np.testing.assert_array_equal(widget.pipeline.outputs[node.id], data[:, 1])
+
+    select_source("single volume")
+    control = widget._parameter_widgets["time_point"]
+    assert not control.isEnabled()
+    assert "explicitly declared time (T) axis" in control.toolTip()
+    assert control.value() == node.params["time_point"] == 1
 
 
 def test_select_axis_slice_updates_metadata_axes(qtbot):

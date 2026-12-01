@@ -492,11 +492,18 @@ is unchanged.
 The palette grouping comes from each `OperationSpec.category` and
 `OperationSpec.subcategory`.
 
+Extract Time Point resolves a unique explicit time axis during node
+preparation. Its exact NumPy selection copies one zero-based frame and drops
+that axis. Preflight uses the same index bounds as execution. The output keeps
+the source dtype, image kind, and surviving axis records. History records the
+chosen index and its affine time coordinate when a time unit is present.
+
 The current high-level groups are:
 
 - `Image Data`
   - `Source & Output`: Image Source, Save Image, Batch Output
-  - `Axes & Regions`: Crop Stack, Select Axis Slice, Split Axis, Reorder Axes
+  - `Axes & Regions`: Crop Stack, Select Axis Slice, Extract Time Point, Split
+    Axis, Reorder Axes
   - `Channels & Composites`: Extract Channel, Combine Channels, Split Channels,
     Composite → RGB
   - `Utilities`: Convert Dtype
@@ -1157,6 +1164,13 @@ Slice previews, selected-node histograms, and the metadata panel use
 than the node output. This matters for workflows like `TCZYX -> Split Channels
 -> TZYX`: the derived local `z` axis is output axis 1, but it is still
 controlled by the original viewer Z slider at source axis 2.
+
+Linked VIPP controls use the displayed layer's data grid. They convert its
+indices through the layer transform and scene units before setting napari's
+world point, and read it back through the inverse transform. Napari's native
+axis ranges can include other resident layers. The workflow's slice preview
+indices come from the displayed layer, so those other ranges do not rescale
+the active image's slider.
 
 `Reorder Axes` is a pure transpose: each complete axis record (name, type,
 scale, unit, origin, confidence, and source-axis mapping) moves with its pixels.

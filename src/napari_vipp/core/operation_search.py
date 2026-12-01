@@ -105,6 +105,9 @@ OPERATION_SEARCH_ALIASES = MappingProxyType(
         "ratio_image": ("divide", "division", "divide images"),
         "convert_dtype": ("data type", "dtype conversion", "bit depth"),
         "extract_channel": ("channel extraction",),
+        "extract_time_point": (
+            "extract frame", "select timepoint", "time series frame",
+        ),
         "combine_channels": ("merge channels", "channel merge"),
         "split_channels": ("channel splitting",),
         "assign_channel_colors": ("channel colors",),

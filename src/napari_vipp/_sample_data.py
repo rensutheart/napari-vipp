@@ -57,28 +57,114 @@ def make_restoration_sample_data():
     return [make_restoration_sample(name) for name in RESTORATION_SAMPLE_NAMES]
 
 
+_MICROSCOPY_SAMPLE_SHAPE = (12, 96, 128)
+
+
+def make_volume_sample_data():
+    """Open one calibrated ZYX image from napari's sample menu."""
+    z, y, x = np.indices(_MICROSCOPY_SAMPLE_SHAPE, dtype=np.float32)
+    rng = np.random.default_rng(42)
+    return [_synthetic_volume_sample(z, y, x, rng, visible=True)]
+
+
+def open_registration_translation_samples():
+    return _sample_menu_layers(
+        make_registration_sample_data(),
+        "VIPP registration 2D translation reference",
+        "VIPP registration 2D translation moving",
+    )
+
+
+def open_registration_rigid_samples():
+    return _sample_menu_layers(
+        make_registration_sample_data(),
+        "VIPP registration 3D rigid reference",
+        "VIPP registration 3D rigid moving",
+    )
+
+
+def open_registration_drift_series():
+    return _sample_menu_layers(
+        make_registration_sample_data(), "VIPP registration XYZ drift time series"
+    )
+
+
+def open_registration_drift_labels():
+    return _sample_menu_layers(
+        make_registration_sample_data(), "VIPP registration XYZ drift labels"
+    )
+
+
+def open_tracking_spots():
+    return _sample_menu_layers(
+        make_tracking_sample_data(), "VIPP synthetic 2D spot tracking"
+    )
+
+
+def open_tracking_labels():
+    return _sample_menu_layers(
+        make_tracking_sample_data(), "VIPP synthetic 3D label tracking"
+    )
+
+
+def open_review_channels():
+    return _sample_menu_layers(
+        make_image_review_sample_data(),
+        "VIPP review 2D red intensity",
+        "VIPP review 2D green intensity",
+    )
+
+
+def open_review_volume():
+    return _sample_menu_layers(
+        make_image_review_sample_data(),
+        "VIPP review 3D intensity",
+        "VIPP review 3D mask",
+    )
+
+
+def open_review_time_series():
+    return _sample_menu_layers(
+        make_image_review_sample_data(),
+        "VIPP review time-series intensity",
+        "VIPP review time-series labels",
+    )
+
+
+def open_review_rgb_index():
+    return _sample_menu_layers(
+        make_image_review_sample_data(),
+        "VIPP review 3D RGB composite",
+        "VIPP review 3D synthetic index",
+    )
+
+
+def _sample_menu_layers(samples, *names):
+    """Open a sample and its aligned companions on their authored grid."""
+    catalog = {kwargs["name"]: (data, kwargs, kind) for data, kwargs, kind in samples}
+    layers = []
+    for index, name in enumerate(names):
+        data, raw_kwargs, kind = catalog[name]
+        kwargs = {**raw_kwargs, "visible": index == 0}
+        if kind == "image":
+            kwargs.setdefault("rgb", False)
+        metadata = kwargs["metadata"]
+        multiscale = metadata["ome"]["multiscales"][0]
+        transformations = multiscale["datasets"][0]["coordinateTransformations"]
+        ndim = data.ndim - int(kwargs.get("rgb", False))
+        kwargs["scale"] = tuple(transformations[0]["scale"][:ndim])
+        kwargs["translate"] = tuple(transformations[1]["translation"][:ndim])
+        kwargs["axis_labels"] = tuple(metadata["vipp_axis_order"][:ndim])
+        layers.append((data, kwargs, kind))
+    return layers
+
+
 def make_sample_data():
     """Return synthetic fluorescence samples covering Z, C, and T axes."""
-    z, y, x = np.indices((12, 96, 128), dtype=np.float32)
-    sphere = _sphere(z, y, x)
-    tube = _tube(y, x)
-    gradient = (x / x.max()) * 0.25
+    z, y, x = np.indices(_MICROSCOPY_SAMPLE_SHAPE, dtype=np.float32)
     rng = np.random.default_rng(42)
-    noise = rng.normal(0, 0.035, size=sphere.shape)
-    data = np.clip(sphere * 0.75 + tube * 0.45 + gradient + noise, 0, 1)
-    data = (data * 255).astype(np.uint8)
-
-    metadata = {
-        "name": "VIPP synthetic volume",
-        "visible": False,
-        "metadata": {
-            "napari_vipp_sample": True,
-            "napari_vipp_preferred_input": False,
-            **_ome_image_metadata("ZYX", data.shape),
-        },
-    }
     return [
-        (data, metadata, "image"),
+        _synthetic_volume_sample(z, y, x, rng),
         _multichannel_volume_sample(z, y, x, rng),
         _time_lapse_sample(z, y, x, rng),
         _measurement_summary_sample(),
@@ -99,6 +185,34 @@ def make_sample_data():
         *make_tracking_sample_data(),
         *make_image_review_sample_data(),
     ]
+
+
+def _synthetic_volume_sample(z, y, x, rng, *, visible=False):
+    sphere = _sphere(z, y, x)
+    tube = _tube(y, x)
+    gradient = (x / x.max()) * 0.25
+    noise = rng.normal(0, 0.035, size=sphere.shape)
+    data = np.clip(sphere * 0.75 + tube * 0.45 + gradient + noise, 0, 1)
+    data = (data * 255).astype(np.uint8)
+
+    metadata = _ome_image_metadata("ZYX", data.shape)
+    dataset = metadata["ome"]["multiscales"][0]["datasets"][0]
+    return (
+        data,
+        {
+            "name": "VIPP synthetic volume",
+            "visible": visible,
+            "rgb": False,
+            "scale": tuple(dataset["coordinateTransformations"][0]["scale"]),
+            "axis_labels": ("Z", "Y", "X"),
+            "metadata": {
+                "napari_vipp_sample": True,
+                "napari_vipp_preferred_input": False,
+                **metadata,
+            },
+        },
+        "image",
+    )
 
 
 def make_image_review_sample_data():

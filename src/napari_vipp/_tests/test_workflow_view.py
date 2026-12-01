@@ -17,6 +17,63 @@ from napari_vipp.ui.workflow_view import (
 )
 
 
+def test_replacing_image_source_updates_view_bounds(qtbot, monkeypatch, tmp_path):
+    from tifffile import imwrite
+
+    from napari_vipp._widget import VippWidget
+
+    viewer = ViewerModel()
+    other = viewer.add_image(
+        np.zeros((3, 24, 64, 64), dtype=np.uint8),
+        name="Unrelated time series",
+        rgb=False,
+        visible=False,
+    )
+    camera = viewer_camera(viewer)
+    widget = VippWidget(viewer, defer_initial_run=True)
+    qtbot.addWidget(widget)
+    monkeypatch.setattr(
+        widget, "_should_run_pipeline_in_background", lambda *args, **kwargs: False
+    )
+    widget.graph_view.select_node("input")
+
+    def open_source(name, shape, value):
+        path = tmp_path / f"{name}.ome.tif"
+        imwrite(
+            path,
+            np.full(shape, value, dtype=np.uint8),
+            photometric="minisblack",
+            metadata={"axes": "ZYX"},
+        )
+        assert widget._open_image_path_on_source_node(
+            widget.pipeline.nodes["input"], str(path)
+        )
+        qtbot.waitUntil(
+            lambda: "VIPP Inspect" in viewer.layers
+            and viewer.layers["VIPP Inspect"].data[0, 0, 0] == value,
+            timeout=10_000,
+        )
+
+    open_source("original", (12, 18, 20), 1)
+    camera.center, camera.zoom = (0, 6, 7), 2.5
+    viewer.dims.set_current_step(1, 20)
+
+    open_source("same-field", (12, 18, 20), 2)
+    assert camera.center == (0, 6, 7)
+    assert camera.zoom == 2.5
+    assert viewer.dims.point[1] == 20
+
+    open_source("shorter-stack", (6, 18, 20), 3)
+    assert camera.center == (0, 6, 7)
+    assert camera.zoom == 2.5
+    assert viewer.dims.point[1] == 5
+
+    open_source("different-field", (6, 8, 9), 4)
+    assert camera.center[-2:] == pytest.approx((3.5, 4.0))
+    assert camera.zoom > 2.5
+    assert other in viewer.layers and not other.visible
+
+
 def _fake_viewer(ndim=3):
     dims = SimpleNamespace(
         ndim=ndim,

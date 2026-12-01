@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Add **Extract Time Point** to select a frame by its zero-based index on a
+  declared time axis. The output keeps the remaining axes and their calibration.
+
+- Open the synthetic 3D volume on its calibrated grid from napari's sample
+  menu, so it starts centered with a single Z slider and browses one slice
+  at a time in both napari and VIPP.
+- Link VIPP's sliders to the displayed image's calibrated grid. Other open
+  layers can extend napari's shared slider range without causing VIPP to skip
+  slices. Group the registration, tracking, and image-review menu samples by
+  compatible grids, and fit newly bound image sources when their field of view
+  changes.
+
 ## 0.16.0a11 - 2026-11-28
 
 - The bundled 3D RL-TV example now restores a simulated fluorescence stack

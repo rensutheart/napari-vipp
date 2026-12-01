@@ -4865,6 +4865,36 @@ def extract_channel(
     )
 
 
+def validate_time_point(time_point: int, frame_count: int) -> int:
+    """Validate a zero-based frame index against the authored time axis."""
+    if isinstance(time_point, (bool, np.bool_)) or not isinstance(time_point, Integral):
+        raise ValueError("Extract Time Point index must be an integer.")
+    index = int(time_point)
+    if not 0 <= index < frame_count:
+        raise ValueError(
+            f"Extract Time Point index {index} is out of range for "
+            f"{frame_count} time points."
+        )
+    return index
+
+
+def extract_time_point(
+    data,
+    time_point: int = 0,
+    *,
+    time_axis: int | None = None,
+) -> np.ndarray:
+    """Copy one exact time point on the resolved semantic axis."""
+    arr = np.asarray(data)
+    if time_axis is None:
+        raise ValueError("Extract Time Point requires exactly one explicit time axis.")
+    axis = _validated_axis_index(time_axis, arr.ndim, operation="Extract Time Point")
+    index = validate_time_point(time_point, arr.shape[axis])
+    selection = [slice(None)] * arr.ndim
+    selection[axis] = index
+    return np.array(arr[tuple(selection)], dtype=arr.dtype, copy=True, order="C")
+
+
 def combine_channels(
     inputs,
     input_count: int = 2,
