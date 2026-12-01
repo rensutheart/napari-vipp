@@ -14,6 +14,12 @@ early tester feedback from Tom Naber on
 
 ## Product Direction
 
+[Feedback-driven microscopy acquisition](product-ideas.md#feedback-driven-microscopy-acquisition)
+is a proposed research prototype. It would use a saved VIPP workflow to guide
+the next microscope capture. First confirm the lab's ZEISS model and whether
+it runs ZEN Black or Blue. Evident and Nikon are follow-up targets. The
+prototype has no assigned release.
+
 Approved 2026-10-24 follow-up adds true changed-package in-place updates;
 Automatic may prefer an authenticated older managed installation without a
 mandatory preliminary copy. Require no-copy first-use startup exclusion,
