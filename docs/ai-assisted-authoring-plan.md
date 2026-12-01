@@ -27,6 +27,60 @@ the results. This should develop in stages, with progressively broader but
 explicitly bounded authority. These are proposed capabilities, not claims that
 AI-generated code or visually appealing results are scientifically correct.
 
+## Lessons from related napari tools
+
+Keep VIPP's assistant grounded in its live node registry and graph contracts.
+The assistant proposes changes to existing nodes, ports and connections. VIPP
+validates those changes against the actual source and graph revision, presents
+them for review, and applies accepted edits through normal undoable operations.
+The saved workflow runs through the ordinary executor after review.
+
+[napari Chat Assistant](https://napari-hub.org/plugins/napari-chat-assistant.html)
+is a reference for three improvements to that experience:
+
+- **Show the source context.** Display the selected input, channel, axes,
+  physical calibration and relevant ROI before drafting a proposal. Let the
+  user correct the binding or clarify missing scientific information.
+- **Save reviewed workflows for reuse.** Offer accepted graph fragments as
+  editable starting points that labs can rerun and adapt without another
+  model call. A nuclei segmentation and measurement fragment is a suitable
+  first example.
+- **Use task-specific model context.** Separate requests to build a workflow,
+  improve an existing branch or explain a result. Supply the metadata,
+  operation contracts and run evidence relevant to that task. Validate every
+  proposal against the actual registry and graph.
+
+[Omega](https://doi.org/10.1038/s41592-024-02310-w) is a reference for
+conversational analysis and follow-up quantification.
+[napari-mcp](https://royerlab.github.io/napari-mcp/guides/napari-plugin/)
+is a reference for connecting external assistants to a running viewer.
+Continue using VIPP's existing local MCP path for validated graph operations.
+
+### Custom nodes and external execution
+
+First prove that a user can wrap an existing Python function as a reusable
+node. The assistant can help specify its purpose and draft a contract. VIPP
+owns typed ports, parameters, axes, units, metadata handling, validation,
+versioning, and batch and Python replay. Once this path is qualified, add
+assistant-generated functions as a later step. Review the generated code and
+test it against independently specified known-answer cases in an isolated
+worker before the user approves it for their node library. Study Chat
+Assistant's code review and repair interaction as a reference for the UI.
+
+Evaluate [scikit-ops](https://github.com/apposed/scikit-ops) and Appose as
+optional execution infrastructure for external functions and model backends.
+Verify dependency and environment pinning, typed input/output transfer,
+metadata preservation, cancellation, failure handling and headless replay.
+Separately assess what process and OS controls are needed to restrict
+generated code's access to files, network and credentials. Dependency
+isolation alone leaves those questions open.
+
+Keep **improve this existing workflow** as the next milestone. Start with a
+user-marked segmentation defect, compare a few bounded changes over the same
+region and check protected regions. Present the evidence and allow the user
+to accept one undoable graph edit. Use repeated gaps observed in this path
+to choose the first custom-node use case.
+
 ## Staged Delivery
 
 ### Next implementation focus
