@@ -8366,6 +8366,18 @@ def test_view_dims_bar_syncs_after_selecting_axis_dropped_node(qtbot):
     widget._connect_nodes("input", split.id)
     widget._connect_nodes(split.id, blur.id)
     widget.run_pipeline(force_sync=True)
+    # force_sync still queues behind a worker that owns CPU/GPU resources.
+    # This test selects a completed cached result, not the input fallback used
+    # while that result is waiting for thumbnail-statistics cleanup.
+    qtbot.waitUntil(
+        lambda: (
+            widget._active_pipeline_run_id is None
+            and not widget._pipeline_run_pending
+            and widget.pipeline.outputs.get(blur.id) is not None
+        )
+    )
+    assert widget.pipeline.outputs[blur.id].shape == (12, 16, 18)
+    assert widget.pipeline.output_states[blur.id].axis_order == "ZYX"
     widget.graph_view.select_node(blur.id)
 
     view_axes = [
