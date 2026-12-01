@@ -15,7 +15,7 @@ and the tests expected for common extensions. The detailed design is in the
 - [Scientific behavior requirements](../CONTRIBUTING.md#scientific-behavior-requirements)
 - [Core architecture](architecture.md)
 - [Implementation planning and priorities](planning.md)
-- [Node roadmap and migration choices](node-roadmap.md)
+- [Future node implementation order](node-roadmap.md)
 - [Public I/O reference](https://rensutheart.github.io/vipp-mkdocs/stable/reference/import-export/)
 - [OME architecture and constraints](ome-io-plan.md)
 

@@ -1412,8 +1412,7 @@ A beta candidate should have:
   admission and cross-surface execution contracts.
 - [desktop-startup-and-installer-plan.md](desktop-startup-and-installer-plan.md):
   installer and launcher architecture.
-- [node-roadmap.md](node-roadmap.md): implemented operations and candidate node
-  families.
+- [Node roadmap](node-roadmap.md) lists future nodes in implementation order.
 - [research-and-publication.md](research-and-publication.md) and validation
   reports: evidence boundaries and publication-facing results.
 
