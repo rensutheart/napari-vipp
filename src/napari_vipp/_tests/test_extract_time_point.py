@@ -79,7 +79,9 @@ def test_extract_time_point_saved_nonleading_time_reopens_exactly(tmp_path):
     path = save_workflow(tmp_path / "time-point.vipp.json", pipeline)
     saved = load_workflow(path)
     restored = PrototypePipeline()
-    restored.restore_graph(saved["nodes"], saved["connections"], saved["output_tunnels"])
+    restored.restore_graph(
+        saved["nodes"], saved["connections"], saved["output_tunnels"]
+    )
     metadata = {"vipp_image_state": source.to_dict()}
     output = restored.run(data, input_metadata=metadata)[node_id]
     np.testing.assert_array_equal(output, data[:, 2])
